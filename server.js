@@ -25,7 +25,7 @@ const QUIET_SECS = Number(process.env.NAIGHBORS_QUIET_SECS || 300);
 // started but hasn't finished after this long (seconds) is probably waiting on you. A guess: a slow
 // command looks the same, which is fine for a nudge when you're off doing something else.
 const STALLED_TOOL_SECS = Number(process.env.NAIGHBORS_STALLED_TOOL_SECS || 60);
-const STALLED_TOOL_DETAIL = "It’s quiet...Too quiet. Check if I’m waiting for permission to proceed.";
+const STALLED_TOOL_DETAIL = "It’s too quiet. Check if I’m waiting for your permission to proceed.";
 // Any session silent this long is dropped (a killed terminal never sends SessionEnd).
 const STALE_SECS = Number(process.env.NAIGHBORS_STALE_SECS || 3600);
 
