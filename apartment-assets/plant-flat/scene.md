@@ -47,5 +47,4 @@ The `water-plants` clips are now `idle_in`, `idle_loop`, `idle_out` (pose `idle`
 ## Needs-you animation: `bow` (user's idea, PENDING generation)
 - **In (~5s):** she stops typing, stands from the chair, steps onto the open floor/rug beside it, turns to face the camera and stands upright with her hands clasped in front of her. Holds steadily: slow breathing, a blink, a slight head shift. Hands stay clasped.
 - **Loop (~4s):** a slow respectful bow from the waist (about 30 degrees), a short pause, then back upright; hands stay clasped; returns exactly to the hold pose.
-- **Out (~5s):** unclasps her hands, turns, walks back to the chair, sits and puts her hands on the keyboard.
-Risks: standing and clasping hands may be misread by the model; the floor is shallow so she stays on the left-right line near the chair.
+- **Out (~5s):** unclasps her hands, turns, walks back to the chair, sits and puts her hands on the keyboard. Risks: standing and clasping hands may be misread by the model; the floor is shallow so she stays on the left-right line near the chair.

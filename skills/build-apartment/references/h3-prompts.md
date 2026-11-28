@@ -1,8 +1,6 @@
 # H3 prompt format and templates
 
-Source: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md
-The API's `prompt` field is a plain string, but H3 is trained on this structure. Plain prose and
-"no music" sentences still produced music; this structure did not.
+Source: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md The API's `prompt` field is a plain string, but H3 is trained on this structure. Plain prose and "no music" sentences still produced music; this structure did not.
 
 ## Structure
 
@@ -20,24 +18,15 @@ non_diegetic_music: N/A
 
 Alignment lines (S.SS is the clip length with two decimals, matching `--duration`):
 
-- **I2VA** (start frame only):
-  `For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.`
-- **FL2VA** (start and end frame):
-  `How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the S.SS-second mark of the target video.`
-- **L2VA** (end frame only):
-  `How the reference pictures align with the target video — <Picture 1> (from [Shot 1]) aligns with the S.SS-second mark of the target video.`
+- **I2VA** (start frame only): `For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.`
+- **FL2VA** (start and end frame): `How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the S.SS-second mark of the target video.`
+- **L2VA** (end frame only): `How the reference pictures align with the target video — <Picture 1> (from [Shot 1]) aligns with the S.SS-second mark of the target video.`
 
 ## Rules
 
 - One shot, `[Shot 1]`. Camera: `a locked front-on view of ..., no camera movement`.
-- **Frame rate (being tested):** right after the camera phrase add `rendered as smooth, continuous animation at a
-  full 24 frames per second, every frame advancing the motion, with no stop-motion, no stutter and no held or
-  repeated frames.` The provider has no fps setting (fal's H3 takes only prompt, duration, resolution, seed and
-  keyframes), and about 1 take in 4 came back stop-motion without it (den: 3 of 11). First use: the den's
-  `idle_loop` went from 0.30 held to 0.04 with the same action. One result isn't proof; keep using it and note
-  the `fluid` scores in `scene.md`.
-- Name the hand that does the action when a prop is already under one hand (`his left hand, the one already on
-  the bag`); otherwise the model may reach in with one hand and pull out with the other.
+- **Frame rate (being tested):** right after the camera phrase add `rendered as smooth, continuous animation at a full 24 frames per second, every frame advancing the motion, with no stop-motion, no stutter and no held or repeated frames.` The provider has no fps setting (fal's H3 takes only prompt, duration, resolution, seed and keyframes), and about 1 take in 4 came back stop-motion without it (den: 3 of 11). First use: the den's `idle_loop` went from 0.30 held to 0.04 with the same action. One result isn't proof; keep using it and note the `fluid` scores in `scene.md`.
+- Name the hand that does the action when a prop is already under one hand (`his left hand, the one already on the bag`); otherwise the model may reach in with one hand and pull out with the other.
 - Style comes from the image; say `3D CG` (or the image's style) once at the start of the shot.
 - Describe the **motion path** between frames, never two static descriptions. Every detail visible or audible.
 - Say what the end looks like: `settling into the exact seated pose, lighting and composition established by Picture 2`.
@@ -52,9 +41,7 @@ Alignment lines (S.SS is the clip length with two decimals, matching `--duration
 ### Dark or lit entrance
 Prefer a dark start; start lit only when the image argues against darkness (bright daylight, always-on neon). The lights can come from a switch, a motion sensor, or the character's arrival itself. Choose per image:
 - **Dark start (preferred)** (lamp-lit evening images): `The room starts dark and empty, with {{ENTRANCE}} closed, the only light a faint blue dusk glow.` then the switch beat, then `the lights come on all at once: ...`. Worked well in the garden: the contact sheet showed a dusk-blue room, the door opening, the lights coming on, the walk and the sit.
-- **Lit start** (bright daylight images): `The room starts as in Picture 1 but empty, lit as it is, with {{ENTRANCE}} closed.` Drop the switch beat and the lighting change; add a small entrance beat that suits the character (hangs a jacket, sets down a bag, waves hello to a plant). For `working_out`, mirror it: she leaves and the room stays lit.
-`{{BEYOND}}` is the "Beyond the entrance" sentence from `scene.md`, word for word, in every clip where the entrance opens, so the view through it matches on the way in and out.
-In both cases the first frame of `working_in` becomes `k_empty`, so describe the starting room as it should look when no one is home.
+- **Lit start** (bright daylight images): `The room starts as in Picture 1 but empty, lit as it is, with {{ENTRANCE}} closed.` Drop the switch beat and the lighting change; add a small entrance beat that suits the character (hangs a jacket, sets down a bag, waves hello to a plant). For `working_out`, mirror it: she leaves and the room stays lit. `{{BEYOND}}` is the "Beyond the entrance" sentence from `scene.md`, word for word, in every clip where the entrance opens, so the view through it matches on the way in and out. In both cases the first frame of `working_in` becomes `k_empty`, so describe the starting room as it should look when no one is home.
 
 ### working_in (L2VA, 8.00)
 ```

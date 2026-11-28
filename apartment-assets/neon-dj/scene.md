@@ -41,6 +41,5 @@ Pose `idle` (keyframe `k_idle.png` = last frame of `idle_in`). She leaves the de
 The scratch-drop takes are archived in `rejected/*_scratchdrop.*`. New idea: her equipment misbehaves and she's surprised.
 - **In (~5s):** she DJs, then a small puff of smoke rises from the mixer; she startles, lifts her hands off the decks and turns to look at the camera, hands raised a little, a thin wisp of smoke still rising. Holds steadily with blinks and slow breathing.
 - **Loop (~4s):** a few small sparks pop intermittently from the mixer (never a fire), she flinches slightly each time and blinks at the viewer, then settles back to the hold pose.
-- **Out (~5s):** the sparks stop, she waves the last wisp away, puts her hands back on the decks and resumes DJing (ends on `k_working`).
-Smoke and sparks are in-world effects, not overlays.
+- **Out (~5s):** the sparks stop, she waves the last wisp away, puts her hands back on the decks and resumes DJing (ends on `k_working`). Smoke and sparks are in-world effects, not overlays.
 - (2026-11-22) `needs-you_out` is the fire-extinguisher take: she fetches a small red extinguisher, sprays the mixer, stows it and returns to DJing. The wave-away version is kept in `rejected/needs-you_out_wave_backup.mp4`; the first extinguisher take in `rejected/needs-you_out_extinguisher_v1.mp4`.

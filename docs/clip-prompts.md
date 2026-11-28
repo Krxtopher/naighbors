@@ -1,7 +1,6 @@
 # Apartment clip prompts (MiniMax H3)
 
-Six clips per apartment. Every loop starts and ends on the same working keyframe,
-so any loop can cut to any other at a loop boundary.
+Six clips per apartment. Every loop starts and ends on the same working keyframe, so any loop can cut to any other at a loop boundary.
 
 ## Poses (the seams)
 
@@ -10,9 +9,7 @@ so any loop can cut to any other at a loop boundary.
 | `dark` | `keyframes/k_dark.png` | Empty apartment, lights off, door closed, only the monitor standby LED and faint moon-lamp glow |
 | `working` | `keyframes/k_working.png` | Lights on, robot seated at the desk, hands resting on the keyboard, monitor on, head upright |
 
-Use ONE `k_working.png` as both the first and last frame of every loop. Identical
-pixels at the seam is what makes the cuts invisible. Generate the keyframes first
-with an image model, using the reference image for style and the robot's design.
+Use ONE `k_working.png` as both the first and last frame of every loop. Identical pixels at the seam is what makes the cuts invisible. Generate the keyframes first with an image model, using the reference image for style and the robot's design.
 
 ## Clip list
 
@@ -25,29 +22,19 @@ with an image model, using the reference image for style and the robot's design.
 | `needs-you_loop` | working | working | 6s | needs you |
 | `working_out` | working | dark | 8s | Stop |
 
-Check MiniMax's current docs for supported durations and aspect ratios. The
-reference image is about 2.3:1; if that is not offered, generate 16:9 and crop,
-or design the keyframes at 16:9 from the start.
+Check MiniMax's current docs for supported durations and aspect ratios. The reference image is about 2.3:1; if that is not offered, generate 16:9 and crop, or design the keyframes at 16:9 from the start.
 
 ## Prompt rules (from MiniMax's own H3 guide)
 
 - Two-frame mode (first and last image) wants a SINGLE shot. Don't add cuts.
-- Describe the motion path between the frames, not two static descriptions. Don't
-  re-describe what the images already show.
-- Every detail must be visible or audible. No mood words like "cozy" or "tense"
-  for actions; say what moves.
+- Describe the motion path between the frames, not two static descriptions. Don't re-describe what the images already show.
+- Every detail must be visible or audible. No mood words like "cozy" or "tense" for actions; say what moves.
 - Style comes from the reference images; name it once.
-- Camera language is plain English: "Static Shot", "pushes in with small
-  amplitude at slow speed". Ours is always Static Shot.
-- The prompt's first line is an alignment instruction, then a blank line, then
-  the three fields: `integrated_multimodal_description`, `overall_soundscape`,
-  `non_diegetic_music`.
-- The guide says nothing about loops or first frame == last frame. That is what
-  we are doing, so test one clip before generating the rest.
+- Camera language is plain English: "Static Shot", "pushes in with small amplitude at slow speed". Ours is always Static Shot.
+- The prompt's first line is an alignment instruction, then a blank line, then the three fields: `integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music`.
+- The guide says nothing about loops or first frame == last frame. That is what we are doing, so test one clip before generating the rest.
 
-The alignment line below is reconstructed from the guide. Copy the exact wording
-from the source before use:
-https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md
+The alignment line below is reconstructed from the guide. Copy the exact wording from the source before use: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md
 
 ## Per-apartment variables
 
@@ -56,8 +43,7 @@ Fill these in per apartment and paste into the templates:
 - `{{ROOM}}`: the apartment's visible details (door, furniture, plants, lamps)
 - `{{ROBOT}}`: the robot's look (white shell, round head, glowing blue eyes, antenna, headphones)
 
-Keep everything except the robot completely still in every loop. Ambient motion
-(lava lamp, flickering lights) will not match at the loop seam.
+Keep everything except the robot completely still in every loop. Ambient motion (lava lamp, flickering lights) will not match at the loop seam.
 
 ---
 
@@ -97,8 +83,7 @@ overall_soundscape: A soft squeak of the chair swivelling twice and quiet room t
 non_diegetic_music: N/A
 ```
 
-The red "!" should be an HTML overlay, not baked into the video, so it can pulse
-for as long as the agent waits.
+The red "!" should be an HTML overlay, not baked into the video, so it can pulse for as long as the agent waits.
 
 ## working_in (dark to working, 8.00s)
 
@@ -114,9 +99,7 @@ overall_soundscape: A door handle clicking, the door opening and closing, a ligh
 non_diegetic_music: N/A
 ```
 
-If the model struggles with the lighting change and the walk in one shot, split it
-into `working_in_a` (dark to robot at the switch) and `working_in_b` (lights on
-to working) with an extra mid keyframe.
+If the model struggles with the lighting change and the walk in one shot, split it into `working_in_a` (dark to robot at the switch) and `working_in_b` (lights on to working) with an extra mid keyframe.
 
 ## working_out (working to dark, 8.00s)
 
@@ -158,8 +141,7 @@ apartment-assets/
     think_loop.mp4  needs-you_loop.mp4  working_out.mp4
 ```
 
-- Apartment id is a stable slug (`loft`), not a floor number. Floors live in
-  `building.json`, so rearranging the tower doesn't rename files.
+- Apartment id is a stable slug (`loft`), not a floor number. Floors live in `building.json`, so rearranging the tower doesn't rename files.
 - Clip names are identical in every apartment, so the player is data-driven.
 - `*_loop` repeats; `*_in` and `*_out` play once. `k_*` are keyframe stills.
 - If you regenerate, add `_v2` to the new file and switch the manifest over.

@@ -36,8 +36,7 @@ He holds the open oyster in his right hand, plucks the pearl with his left finge
 ## Attention candidates (needs-you)
 1. `show-the-pearl`: he plucks the big pearl, turns to the camera and holds it up on an open palm, then offers it forward and back in a gentle "look at this, come here" bob. Loop = two even forward offers.
 2. `bubble-knock`: he swims to the front glass and knocks on it with a knuckle. Needs swimming toward camera (shallow depth), risky.
-3. `jelly-beckon`: he swims over to the jellyfish painting and gestures at it, then beckons. Needs a long swim and loses the character from the working spot.
-**Pick: 1.** Reads clearly as "come here, I have something for you", uses the room's pearls, closes cleanly, and charming for a long wait.
+3. `jelly-beckon`: he swims over to the jellyfish painting and gestures at it, then beckons. Needs a long swim and loses the character from the working spot. **Pick: 1.** Reads clearly as "come here, I have something for you", uses the room's pearls, closes cleanly, and charming for a long wait.
 - **in (3-5s):** pulls the pearl free with the free hand, rotates body to face the camera (still hovering), holds the pearl on an open palm at chest height, steady, slow breathing, blink, slight head shift. Hand does not yet bob.
 - **loop (4-6s):** the palm lifts the pearl slightly forward and up, holds, returns, twice, evenly; body bobs gently with it; ends exactly on the hold pose.
 - **out (3-5s):** tucks the pearl into the backpack flap, turns back toward the oyster bed, takes up the oyster pose of `k_working`.
