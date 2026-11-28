@@ -10,7 +10,11 @@ runs, wave when it needs you, and wind down when it's done.
   <img src="docs/screenshot.jpeg" alt="The NAIghbors building with three apartments: two residents working at their desks and one DJ calling for your attention" width="560">
 </p>
 
-## Set it up with your AI agent
+## One-time setup
+
+You do this once per computer: get the code and connect your agents to it.
+
+### With your AI agent
 
 Copy this prompt into Claude Code, Kiro or any coding agent that can run
 commands:
@@ -20,9 +24,9 @@ Clone https://github.com/Krxtopher/naighbors and set it up for me by following t
 ```
 
 The agent checks for Node, clones the repo, connects your agents (after
-showing you what it will change) and starts the server.
+showing you what it will change) and starts the server for the first time.
 
-## Set it up by hand
+### By hand
 
 You need Git and Node 18 or later. There is nothing else to install.
 
@@ -33,13 +37,7 @@ You need Git and Node 18 or later. There is nothing else to install.
    cd naighbors
    ```
 
-2. Start the server and open <http://127.0.0.1:4747>:
-
-   ```bash
-   npm start
-   ```
-
-3. Connect your agents, from the repo folder in a second terminal:
+2. Connect your agents, from the repo folder:
 
    ```bash
    node setup.js --write          # Claude Code: adds hooks to ~/.claude/settings.json
@@ -50,10 +48,25 @@ You need Git and Node 18 or later. There is nothing else to install.
    Run `node setup.js` (or `node setup.js kiro`) without `--write` first to
    preview the change. Existing settings are backed up before anything is
    written, and your own hooks are left alone. Kiro only runs hooks in trusted
-   workspaces.
+   workspaces. Agent sessions that were open before this need a restart to
+   pick up the hooks.
 
-4. Start a new agent session in any project. Its apartment appears within a
-   second.
+## Every day
+
+1. Start the server from the repo folder and leave it running:
+
+   ```bash
+   npm start
+   ```
+
+2. Open <http://127.0.0.1:4747>.
+
+3. Use your agents as usual. A session's apartment appears with its first
+   prompt. Sessions that were already open before the server started show up
+   as soon as you prompt them or they run a tool.
+
+Stop the server with Ctrl+C. Your agents work as usual while it's off; their
+apartments just aren't shown.
 
 No agents handy? `npm run simulate` runs a few fake sessions so you can watch
 the building come to life.
