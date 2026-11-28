@@ -1,6 +1,6 @@
 # NAIghbors
 
-**A miniature world that makes monitoring your AI agents fun and useful.**
+**Agent monitoring...with personality.**
 
 Every Claude Code or Kiro session you run comes to life as a character living its life in response to your agents' activity. NAIghbors tucks away neatly to stay out of your way, and provides a relaxing soundscape while you work. It also includes an Agent Skill that makes it easy to create your own apartments using your favourite image and video services.
 
