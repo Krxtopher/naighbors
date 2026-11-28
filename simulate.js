@@ -4,6 +4,10 @@
 //   node simulate.js          loop forever
 //   node simulate.js --once   one pass, then end the sessions
 
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
 const PORT = process.env.NAIGHBORS_PORT || 4747;
 const URL = `http://127.0.0.1:${PORT}/hook`;
 const once = process.argv.includes('--once');
@@ -85,8 +89,12 @@ async function runSession(script, i) {
   await sleep(i * jitter(9000));
   do {
     const session_id = `sim-${i}-${Math.random().toString(36).slice(2, 8)}`;
+    // Claude Code keeps a session's title in its transcript as an "ai-title" entry; write one so the
+    // banner shows a title rather than the session id.
+    const transcript = path.join(os.tmpdir(), `naighbors-${session_id}.jsonl`);
+    if (!script.kiro) fs.writeFileSync(transcript, JSON.stringify({ type: 'ai-title', aiTitle: script.prompt }) + '\n');
     const common = script.kiro ? { session_id, cwd: script.cwd, naighbors_source: 'kiro' }
-      : { session_id, cwd: script.cwd, transcript_path: `/tmp/${session_id}.jsonl` };
+      : { session_id, cwd: script.cwd, transcript_path: transcript };
     // Kiro CLI spells event names in camelCase; the server accepts either.
     const ev = (name) => (script.kiro ? name[0].toLowerCase() + name.slice(1) : name);
     await send({ ...common, hook_event_name: ev('SessionStart'), source: 'startup' });
@@ -118,6 +126,7 @@ async function runSession(script, i) {
 
     // Finished with no question: the resident idles until the server sends them home.
     await sleep(IDLE_SECS * 1000 + 12000);
+    fs.rmSync(transcript, { force: true });
     if (once) { await send({ ...common, hook_event_name: ev('SessionEnd'), reason: 'exit' }); break; }
     await sleep(jitter(25000)); // nobody home for a while before the next session
   } while (!once);
