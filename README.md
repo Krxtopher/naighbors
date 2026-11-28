@@ -100,6 +100,18 @@ an idea, into a finished apartment. It proposes a plan for your approval, then
 makes the clips one at a time and shows you each one. It works with fal.ai out
 of the box and can adapt itself to other image and video services.
 
+To start, open Claude Code or Kiro in the repo folder and tell it:
+
+```text
+Help me build a new apartment.
+```
+
+It asks what you have in mind, or you can add an idea or a picture right away.
+
+Generating the clips costs money, so set up a generation service first (the
+guide explains how). The agent shows you its plan and asks before it spends
+anything.
+
 **[How it works](docs/how-it-works.md).** What makes a resident walk in, wave
 for you or head home, plus the settings you can change.
 
