@@ -1561,8 +1561,8 @@ const ambience = (() => {
 // window an apartment's video plays in) fall through to whatever is underneath, which is often nothing.
 // Sounds play through the ambience's AudioContext at the volume slider's level, only while sound is on,
 // with a small random pitch shift so repeated clicks don't sound mechanical.
-// name -> level (0-1); the file is /assets/sounds/<name>.wav. tools/prep_sound.py trims each file to start on the
-// sound and peaks it at -1 dBFS, so these are only for taste: turn one down here rather than editing its file.
+// name -> level (0-1); the file is /assets/sounds/<name>.wav. each file is trimmed to start on the
+// sound and peaked at -1 dBFS, so these are only for taste: turn one down here rather than editing its file.
 const SCENERY_SOUNDS = {
   door: 1, lamp: 1, tank: 1, flue: 1, antenna: 1, vent: 1, railing: 1, pipe: 1, junction: 1,
   window: 1, leaves: 1, brick: 1, stone: 1, plaster: 1, spout: 1,

@@ -1,6 +1,6 @@
 ---
 name: build-apartment
-description: Build a complete apartment for NAIghbors (starting image, keyframes, seven clips, head crop, banner colours, manifest), using GPT-Image-2.6 Flare and MiniMax H3 through a provider adapter (fal by default, or the local Image Studio). Proposes the creative plan for approval first, then generates clip by clip, with the user reviewing each clip before the next. Use when the user asks for a new apartment, floor or room for NAIghbors, with a starting image or just an idea (it drafts the image prompt and can generate the image).
+description: Build a complete apartment for NAIghbors (starting image, keyframes, seven clips, head crop, banner colours, manifest), using GPT-Image-2.6 Flare and MiniMax H3 through a provider adapter (fal by default, or another service through an adapter). Proposes the creative plan for approval first, then generates clip by clip, with the user reviewing each clip before the next. Use when the user asks for a new apartment, floor or room for NAIghbors, with a starting image or just an idea (it drafts the image prompt and can generate the image).
 ---
 
 # Build an apartment for NAIghbors
@@ -51,7 +51,7 @@ Keyframes: `k_working` is the user's image. `k_empty` is the **first frame of `w
 Work in `apartment-assets/<slug>/`. Slug: short lowercase word for the room (`loft`, `garden`, `attic`). Run the Python helpers in `tools/` with the venv's Python: `tools/.venv/bin/python` on macOS and Linux, `tools/.venv/Scripts/python` on Windows (written `$PY` below). `make_clip.py` and `make_image.py` need only the standard library, so plain `python3` works for them.
 
 ### 0. Preflight
-1. `python3 tools/make_clip.py --check` must end with the provider reporting ready. The provider is `$NAIGHBORS_PROVIDER`, else `fal`; pass `--provider` to override. If it says a key is missing, give the user its instructions (never ask for the key in chat). For Image Studio, if it can't connect, ask the user to start Image Studio (Runpod) and stop; never start it yourself. Note the clip length range it prints.
+1. `python3 tools/make_clip.py --check` must end with the provider reporting ready. The provider is `$NAIGHBORS_PROVIDER`, else `fal`; pass `--provider` to override. If it says a key is missing, give the user its instructions (never ask for the key in chat). Note the clip length range it prints.
 2. `tools/.venv` must exist with `imageio_ffmpeg`. If not: `python3 -m venv tools/.venv` then `$PY -m pip install imageio-ffmpeg` (tell the user you did).
 3. `python3 tools/make_clip.py --status apartment-assets/<slug>` shows jobs used so far (none for a new apartment).
 

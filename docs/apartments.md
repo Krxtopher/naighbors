@@ -20,8 +20,7 @@ The repo includes an Agent Skill, `build-apartment` (`skills/build-apartment/`),
 Clips and starting images come from paid generation services. The repo doesn't include a generator; it calls one through a small adapter per service in `tools/providers/`:
 
 - **fal.ai** (default). Sign up at [fal.ai](https://fal.ai), buy pay-as-you-go credits, create a key, and add `export FAL_KEY=...` to your shell profile. It runs MiniMax H3 for clips (480p, about $0.05 a second, so an apartment's clips are about $2 plus retries) and GPT-Image-2.6 Flare for starting images. Clips can't be shorter than 5 s there.
-- **Image Studio**, a local app that runs H3 on Runpod (API in [video-api-for-agents.md](video-api-for-agents.md)). Choose it with `export NAIGHBORS_PROVIDER=imagestudio`. If it runs on another computer on your network and accepts LAN connections, also set `IMAGESTUDIO_URL` (such as `http://studio-pc:8787`) and `IMAGESTUDIO_KEY`.
-- **OpenAI** (starting images only). Set `OPENAI_API_KEY`, then run `tools/make_image.py` with `--provider openai`. Clips still need one of the two providers above.
+- **OpenAI** (starting images only). Set `OPENAI_API_KEY`, then run `tools/make_image.py` with `--provider openai`. Clips still need fal.ai.
 - **Something else?** Ask Claude Code to add it. The `add-media-provider` skill researches the service, writes the adapter against the project's requirements, tests it for free, and then asks before one paid smoke test. See `tools/providers/README.md`.
 
 `tools/make_clip.py` and `tools/make_image.py` cap how many takes a clip and how many jobs an apartment may use (`tools/clip_limits.json`), log every job to the apartment's `jobs.jsonl`, and estimate the spend (`python3 tools/make_clip.py --status apartment-assets/<name>`). The clip prompt patterns are in [clip-prompts.md](clip-prompts.md).

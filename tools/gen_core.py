@@ -81,7 +81,7 @@ def read_jobs(directory):
 def billable(job):
     if "billable" in job:
         return bool(job["billable"])
-    # Older Image Studio entries: a failure for lack of GPU capacity cost nothing.
+    # Older log entries: a failure for lack of GPU capacity cost nothing.
     return not (job.get("status") == "failed" and "capacity" in str(job.get("error", "")).lower())
 
 

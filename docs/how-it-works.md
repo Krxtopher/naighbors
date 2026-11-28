@@ -9,7 +9,7 @@
 
 ## The four states
 
-Each session's apartment is in one of four states, or closed when there is no session. This is deliberately a small set; ideas for more are in `TODO.md`.
+Each session's apartment is in one of four states, or closed when there is no session. This is deliberately a small set.
 
 | # | State | What the apartment shows | Detected from |
 |---|-------|--------------------------|---------------|

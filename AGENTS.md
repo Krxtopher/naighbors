@@ -36,7 +36,7 @@ Two Agent Skills live in `skills/`. If your agent doesn't load them on its own, 
 - `tools/`, `docs/`: apartment-making helpers and notes.
 - `skills/`: the `build-apartment` and `add-media-provider` Agent Skills. `.claude/skills` and `.kiro/skills` are symlinks to it so Claude Code and Kiro find them; edit them in `skills/`.
 - `.claude/`: guard hook registration (`settings.json`), `launch.json`.
-- `tools/providers/`: one adapter per paid generation service (fal, Image Studio); contract in its README.
+- `tools/providers/`: one adapter per paid generation service (fal, OpenAI); contract in its README.
 
 `package.json` only holds scripts (`npm start`, `npm run simulate`, `npm run simulate:once`); there are no dependencies, install step or test suite. Node 18+.
 

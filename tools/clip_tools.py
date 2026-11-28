@@ -257,7 +257,7 @@ def loopfade(clip, out, secs=0.5, trim=2):
 
 def still(image, out, secs=4):
     run("-v", "error", "-y", "-loop", "1", "-framerate", "24", "-i", image, "-t", str(secs),
-        # Keep the frame's own size (it comes from the clips: 1088x480 Image Studio, 960x416 fal), so the
+        # Keep the frame's own size (it comes from the clips, 960x416 from fal), so the
         # still lines up with the clips it sits between. Only round to even dimensions for yuv420p.
         "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", out)
 
