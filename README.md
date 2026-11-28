@@ -4,6 +4,8 @@
 
 Every Claude Code or Kiro session you run comes to life as a character living its life in response to your agents' activity. NAIghbors tucks away neatly to stay out of your way, and provides a relaxing soundscape while you work. It also includes an Agent Skill that makes it easy to create your own apartments using your favourite image and video services.
 
+https://github.com/user-attachments/assets/0ec5c0dc-6fc4-40cb-8280-daf121e657d8
+
 <p align="center">
   <img src="docs/screenshot.jpeg" alt="The NAIghbors building with three apartments: one resident waiting for your permission, one relaxing after finishing, and one at work" width="560">
 </p>
