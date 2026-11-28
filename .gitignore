@@ -8,6 +8,7 @@ node_modules/
 apartment-assets/*/rejected/
 apartment-assets/*/qa/
 apartment-assets/*/seeds/
+apartment-assets/*/jobs.jsonl
 apartment-assets/_provider-test/
 
 # OS / editor junk
