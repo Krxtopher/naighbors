@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy Star Trek home office in a cutaway diorama, no camera movement. The small robot with a receding silver hairline, silver headphone discs and a red and black Starfleet uniform begins seated at the desk in the typing pose established by <Picture 1>. He stops typing, lifts his hands from the keyboard, and swivels the grey chair around to face the camera, sitting upright with his feet on the floor. He raises his right hand and holds it a little in front of the gold comm badge on his chest, fingertips poised just above it and not yet touching it. He looks straight at the viewer. From about halfway through the shot he holds this pose steadily, with slow breathing, a blink, and a slight head shift, his raised hand perfectly still. The lighting and the room stay exactly the same throughout. The character's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The keyboard clicks stop and the chair squeaks softly as it swivels, over a faint electronic hum and quiet room tone.
+
+non_diegetic_music: N/A

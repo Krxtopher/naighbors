@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy Star Trek home office in a cutaway diorama, no camera movement. The small robot with a receding silver hairline, silver headphone discs and a red and black Starfleet uniform stands in front of the food replicator alcove, holding the saucer in his left hand at chest height and the steaming floral teacup in his right hand just below his chin, as established by Picture 1. He raises the cup to his lips and takes one slow sip, closing his eyes briefly. He lowers the cup back to just below his chin with a contented blink, in the exact pose, head position and composition established by Picture 2. His feet stay planted on the floor. The character's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The soft clink of china, a quiet sip, and a faint electronic hum over quiet room tone.
+
+non_diegetic_music: N/A

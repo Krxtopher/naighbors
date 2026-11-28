@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 8.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy plant-filled apartment, no camera movement. The small white robot in the green leaf sweater begins in the seated typing pose established by Picture 1, hands on the keyboard. It stops typing, lifts its hands from the keyboard, and stands up from the green chair, leaving the chair turned slightly toward the room as in Picture 2. The monitor stays on a dim idle glow. The robot walks right across the green rug and the wooden floor to the front door, pausing on the doormat to glance back at the plants and wave to them. It opens the door, steps out, and pulls the door closed behind it. The room is left empty and warmly lit, with the front door closed, matching the composition established by Picture 2 at the end of the shot. The lighting stays exactly the same throughout. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The keyboard clicks stop and the chair rolls back as the robot stands. Soft footsteps cross the wooden floor, the front door opens and clicks shut, and the room falls to quiet room tone.
+
+non_diegetic_music: N/A

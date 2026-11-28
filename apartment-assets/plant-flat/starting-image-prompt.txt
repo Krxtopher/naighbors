@@ -1,0 +1,9 @@
+Starting image prompt for the garden apartment (apartment-assets/plant-flat/keyframes/k_working)
+
+Model: GPT-Image-2.6 Flare (gpt-image-2.6-flare)
+Size: 1520x656
+Quality: xhigh
+Complexity: medium
+
+Prompt:
+Cozy 3D. A cross section of an apartment interior, single room. Straight camera framing. A home office with decor for plant lovers. A small, cute robot is working at a computer near the window, sitting in a chair with her feet up on the floor. The apartment door is on the back wall.

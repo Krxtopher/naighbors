@@ -1,0 +1,19 @@
+.venv/
+tools/.venv/
+__pycache__/
+node_modules/
+.claude/settings.local.json
+
+# Generation scratch (kept locally, not published)
+apartment-assets/*/rejected/
+apartment-assets/*/qa/
+apartment-assets/*/seeds/
+apartment-assets/_provider-test/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

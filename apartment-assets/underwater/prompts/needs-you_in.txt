@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a flooded underwater apartment in a cutaway diorama, no camera movement. The small white robot with glowing blue arc eyes and a diving-tank backpack begins hovering at the oyster bed holding an open oyster with a pearl inside, in the pose established by <Picture 1>. It plucks the large pearl out of the oyster with its free hand and sets the oyster back on the oyster bed. It turns its whole body with a slow swimming twist, facing the camera, floating upright in the open water just above the oyster bed. It lifts the pearl on its open palm to chest height and holds it out toward the camera. In the last two seconds the robot holds this pose steadily, the pearl resting still on its open palm, with only slow breathing, a blink of its glowing eyes, a slight head shift and a gentle drift of its legs in the water. The hand does not move up or down yet. Every movement is swimming, never walking. The lighting stays exactly the same. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: Muffled deep underwater room tone, a soft swish as the robot turns, a tiny click as the pearl comes free, and a few soft bubbles.
+
+non_diegetic_music: N/A

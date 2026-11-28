@@ -1,0 +1,7 @@
+{
+  "max_takes_per_clip": 3,
+  "max_jobs_per_apartment": 16,
+  "max_images_per_apartment": 6,
+  "max_sound_takes_per_name": 4,
+  "max_sound_seconds": 5
+}

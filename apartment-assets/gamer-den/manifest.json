@@ -1,0 +1,24 @@
+{
+  "id": "gamer-den",
+  "head": "keyframes/head.png",
+  "banner": { "hi": "#4aaec4", "lo": "#1d5873" },
+  "poses": { "empty": "keyframes/k_empty.png", "working": "keyframes/k_working.png", "attention": "keyframes/k_attention.png", "idle": "keyframes/k_idle.png" },
+  "clips": {
+    "away_loop":    { "file": "away_loop.mp4",    "from": "empty",  "to": "empty",     "loop": true,  "secs": 4 },
+    "working_in":   { "file": "working_in.mp4",   "from": "empty",  "to": "working",    "loop": false, "secs": 6.96 },
+    "working_loop": { "file": "working_loop.mp4", "from": "working", "to": "working",    "loop": true,  "secs": 4.25 },
+    "working_out":  { "file": "working_out.mp4",  "from": "working", "to": "empty",     "loop": false, "secs": 7.13 },
+    "needs-you_in": { "file": "needs-you_in.mp4", "from": "working", "to": "attention", "loop": false, "secs": 6.75 },
+    "needs-you_loop": { "file": "needs-you_loop.mp4", "from": "attention", "to": "attention", "loop": true, "secs": 5.04 },
+    "needs-you_out": { "file": "needs-you_out.mp4", "from": "attention", "to": "working", "loop": false, "secs": 6.42 },
+    "idle_in": { "file": "idle_in.mp4", "from": "working", "to": "idle", "loop": false, "secs": 5.04 },
+    "idle_loop": { "file": "idle_loop.mp4", "from": "idle", "to": "idle", "loop": true, "secs": 5.04 },
+    "idle_out": { "file": "idle_out.mp4", "from": "idle", "to": "working", "loop": false, "secs": 5.13 }
+  },
+  "states": {
+    "away":      { "pose": "empty",     "loop": "away_loop" },
+    "working":   { "pose": "working",    "loop": "working_loop" },
+    "needs-you": { "pose": "attention", "loop": "needs-you_loop" },
+    "idle":      { "pose": "idle",      "loop": "idle_loop" }
+  }
+}

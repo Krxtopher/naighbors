@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — <Picture 1> (from [Shot 1]) aligns with the 8.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a dark neon DJ den in a cutaway diorama, no camera movement. The room starts as in <Picture 1> but empty, lit exactly as it is, with nobody behind the DJ desk, the turntables idle and the dark wooden door on the right closed. The door opens inward and the small white robot with glowing cyan eyes and big headphones steps inside, then pushes the door closed behind it. It pauses on the round record rug and gives a small happy nod. The robot walks left across the dark floor to the DJ desk and steps behind it, rests its hands on the turntables and mixer and begins to bob its head to a beat, its body swaying gently. Toward the end, the robot settles into the exact standing pose behind the desk, lighting and composition established by <Picture 1>. The purple and blue neon lighting stays exactly the same throughout. The character's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The door creaks open and clicks shut. Soft footsteps cross the floor, then a faint electronic hum, soft vinyl crackle and the quiet clicks of the mixer over quiet room tone.
+
+non_diegetic_music: N/A

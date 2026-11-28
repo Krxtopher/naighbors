@@ -1,0 +1,9 @@
+Starting image prompt for the disco apartment (apartment-assets/neon-dj/keyframes/k_working)
+
+Model: GPT-Image-2.6 Flare (gpt-image-2.6-flare)
+Size: 1520x656
+Quality: xhigh
+Complexity: medium
+
+Prompt:
+Cozy 3D. A cross section of an apartment interior, single room. Straight camera framing. The decor is DJ-themed, dark and lit with LED lighting. A small, cute DJ robot is working at the turntables. The apartment door is on the back wall.

@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a flooded underwater apartment in a cutaway diorama, no camera movement. The small white robot with glowing blue arc eyes and a diving-tank backpack hovers in one fixed spot above the oyster bed in the floating pose established by Picture 1, its right hand holding an open oyster with a pearl inside. Its body, head and legs stay almost exactly where they are, drifting only a few pixels with the water. Only its free left arm moves: in a small, slow motion it plucks the pearl from the oyster, lifts it up and back to the open top flap of its backpack over its shoulder, drops it in, and brings the hand back down to rest beside the oyster. A few small bubbles rise from the backpack. In the final moment the left hand is back in its starting position and the robot is in the exact floating pose, position, head angle, oyster held open with the pearl visible, and composition established by Picture 2. The lighting stays exactly the same. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: Muffled deep underwater room tone, a faint swish of the robot's arm, a tiny click as a pearl drops into the backpack flap, and soft bubbles.
+
+non_diegetic_music: N/A

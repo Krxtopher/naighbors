@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 5.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a flooded underwater apartment in a cutaway diorama, no camera movement. The small white robot with glowing blue arc eyes floats upright in the open water in front of the round porthole, facing the camera, holding a pearl up on its raised open hand, in the pose established by Picture 1. It keeps its feet and body in the same spot, drifting only a tiny amount with the water. Evenly and slowly, it offers the pearl forward and upward toward the camera with its raised hand, holds it out for a moment, then draws the hand back to where it started, and then repeats this offer once more at the same even pace. Its head tilts very slightly forward with each offer and returns. In the final moment the hand is back resting at chest height holding the pearl, in the exact pose, body position, head angle and composition established by Picture 2. The lighting stays exactly the same. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: Muffled deep underwater room tone, a soft swish of the robot's arm with each offer, and a few small bubbles.
+
+non_diegetic_music: N/A

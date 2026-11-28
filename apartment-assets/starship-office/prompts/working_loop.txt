@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy Star Trek home office in a cutaway diorama, no camera movement. The small robot with a receding silver hairline, silver headphone discs and a red and black Starfleet uniform sits at the desk in the pose established by Picture 1. He types steadily, fingers alternating across the keys, his head tilted slightly toward the monitor, with a slow blink and gentle breathing. The steam above the teacup in the replicator alcove curls slowly. In the final moment his fingers slow and his hands settle on the keyboard, in the exact pose, head position and composition established by Picture 2. The character's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: Soft, steady keyboard clicks, a faint electronic hum and quiet room tone.
+
+non_diegetic_music: N/A

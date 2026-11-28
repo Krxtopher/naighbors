@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy plant-filled apartment, no camera movement. The small white robot in the green leaf sweater sits at the wooden desk in the pose established by Picture 1. It types steadily, fingers alternating across the keyboard, head tilted slightly toward the monitor, while the code on the monitor scrolls slowly. In the final moment the fingers slow and the hands settle flat on the keyboard, in the exact pose, head position and composition established by Picture 2. The lighting stays exactly the same throughout. Everything else in the room stays still.
+
+overall_soundscape: Soft, steady keyboard clicks, a faint electronic hum and quiet room tone.
+
+non_diegetic_music: N/A

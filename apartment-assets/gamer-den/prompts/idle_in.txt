@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy lamp-lit gamer's den, no camera movement. The small, slightly pudgy white robot in the black gaming headset begins in the seated playing pose established by <Picture 1>, on the teal sofa with the black game controller in both hands, facing the giant curved TV at the front left. He presses a button to pause his game and the TV's glow settles into a steady, calm blue-purple. He sets the controller down on the sofa cushion beside his left leg, then leans back into the sofa cushions, relaxed and content, his head resting against the back of the sofa, and lets his right hand rest on the top of the open bag of cheese puffs beside him. He arrives in this relaxed, leaned-back pose about halfway through the shot and holds it steadily for the rest of the shot, with slow breathing, one blink and a slight contented head shift. The bag of cheese puffs stays where it is. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: A soft pause blip from the TV, the controller set down with a soft clack on the cushion, the sofa cushions creaking as he leans back, and a long, contented electronic sigh, over quiet room tone and a faint electronic hum from the TV.
+
+non_diegetic_music: N/A

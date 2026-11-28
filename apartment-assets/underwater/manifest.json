@@ -1,0 +1,33 @@
+{
+  "id": "underwater",
+  "attentionVariant": "show-the-pearl",
+  "attentionSummary": "He plucks the big pearl, turns to face you, and offers it forward on his open palm in a gentle \"come look\" bob.",
+  "head": "keyframes/head.png",
+  "banner": { "hi": "#8a7ae0", "lo": "#3b2f8f" },
+  "poses": {
+    "empty": "keyframes/k_empty.png",
+    "working": "keyframes/k_working.jpg",
+    "attention": "keyframes/k_attention.png",
+    "idle": "keyframes/k_idle.png"
+  },
+  "clips": {
+    "away_loop":      { "file": "away_loop.mp4",      "from": "empty",     "to": "empty",     "loop": true,  "secs": 4 },
+    "working_in":     { "file": "working_in.mp4",     "from": "empty",     "to": "working",    "loop": false, "secs": 8 },
+    "working_loop":   { "file": "working_loop.mp4",   "from": "working",    "to": "working",    "loop": true,  "secs": 4.46 },
+    "needs-you_in":   { "file": "needs-you_in.mp4",   "from": "working",    "to": "attention", "loop": false, "secs": 5.17 },
+    "needs-you_loop": { "file": "needs-you_loop.mp4", "from": "attention", "to": "attention", "loop": true,  "secs": 5.17 },
+    "needs-you_out":  { "file": "needs-you_out.mp4",  "from": "attention", "to": "working",    "loop": false, "secs": 5.17 },
+    "working_out":    { "file": "working_out.mp4",    "from": "working",    "to": "empty",     "loop": false, "secs": 8 },
+    "idle_in":        { "file": "idle_in.mp4",        "from": "working",    "to": "idle",      "loop": false, "secs": 5.17 },
+    "idle_loop":      { "file": "idle_loop.mp4",      "from": "idle",      "to": "idle",      "loop": true,  "secs": 4.46 },
+    "idle_out":       { "file": "idle_out.mp4",       "from": "idle",      "to": "working",    "loop": false, "secs": 5.17 }
+  },
+  "states": {
+    "away":      { "pose": "empty",     "loop": "away_loop" },
+    "working":   { "pose": "working",    "loop": "working_loop" },
+    "needs-you": { "pose": "attention", "loop": "needs-you_loop" },
+    "idle":      { "pose": "idle",      "loop": "idle_loop" }
+  },
+  "idleVariant": "couch-float",
+  "idleSummary": "He starts to lie back on the couch, but floats up off the cushions and drifts gently up and down."
+}

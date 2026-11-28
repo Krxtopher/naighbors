@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a completely locked, static front-on view of the whole flooded underwater apartment in its cutaway diorama, no camera movement, no zoom, no pan: the full wooden frame stays visible at all four edges for the entire shot. The small white robot floats in a relaxed, weightless recline just above the yellow sofa on the left, in the pose established by Picture 1, its head tipped back, its arms loose and its legs stretched out, drowsy and at rest. In one slow, even, dreamy motion it drifts gently upward a short distance, rising a little higher above the sofa, then drifts gently back down, sinking slowly to where it started, its limbs trailing and swaying softly in the water as it moves. A few tiny bubbles rise from its backpack. By the end of the shot the robot is back in the exact floating pose, height, position and composition established by Picture 2. The lighting stays exactly the same throughout. The robot's movements are slow and smooth. Everything else in the room stays still.
+
+overall_soundscape: Slow, soft, steady breathing and a muffled deep underwater room tone, with a few faint bubbles.
+
+non_diegetic_music: N/A

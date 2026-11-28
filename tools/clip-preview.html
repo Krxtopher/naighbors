@@ -1,0 +1,180 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clip preview</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #15151a; color: #e8e6e1; padding: 16px; }
+  /* One column: the video as wide as the window allows but never past its native width (set from the clip
+     in fitStage), with the controls below at the same width. */
+  #page { max-width: var(--native-w, 1088px); margin: 0 auto; }
+  #video-wrap { position: relative; width: 100%; aspect-ratio: var(--native-ar, 1088 / 480); background: #000; border-radius: 6px; overflow: hidden; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  h1 { font-size: 16px; margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 24px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9a9890; margin: 18px 0 6px; }
+  button, select { font: inherit; color: inherit; background: #2a2a33; border: 1px solid #44444f; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { background: #363642; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  button.want { border-color: #ffbb3a; }
+  button.now { background: #3b4496; border-color: #7f93e0; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #status { background: #1f1f26; border-radius: 6px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.6; }
+  #status b { color: #7f93e0; }
+  #log { height: 160px; overflow: auto; font: 12px ui-monospace, monospace; color: #b9b7b0; background: #1a1a20; border-radius: 6px; padding: 8px; }
+  .hint { color: #9a9890; font-size: 12px; margin-top: 6px; }
+  .miss { color: #e0a060; }
+</style>
+<div id="page">
+  <h1>Clip preview <select id="room"></select> <label><input type="checkbox" id="sound"> sound</label></h1>
+  <div id="video-wrap"><video id="va" muted playsinline></video><video id="vb" muted playsinline style="visibility:hidden"></video></div>
+  <div class="hint">Same chaining as the building: a state change waits for the current clip to end, then plays the route clips to the new pose. Loops loop natively, as in the building.</div>
+  <div id="cols">
+    <div>
+      <h2>Trigger a state</h2>
+      <div class="row" id="states"></div>
+      <div class="hint" id="statehint"></div>
+      <h2>Play a single clip (a loop keeps looping until you trigger a state; a transition continues to the wished state)</h2>
+      <div class="row" id="clipbtns"></div>
+    </div>
+    <div>
+      <h2>Now</h2>
+      <div id="status"></div>
+      <h2>Log</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+<script>
+// Preview each apartment's clip set by hand. This is the building's chaining logic (route + decideNext)
+// without crossfades or the building frame, so each cut is visible exactly where a clip ends.
+const STATES = [
+  ['closed', 'Closed (no session)'],
+  ['working', 'Working'],
+  ['needs-you', 'Needs you'],
+  ['idle', 'Finished / idle'],
+];
+const $ = (id) => document.getElementById(id);
+// pinned: a loop clip picked with its button keeps looping until a state is triggered.
+let m, room, urls = {}, cur = null, desired = 'closed', video = $('va'), spare = $('vb'), pinned = null;
+
+const log = (t) => { const d = $('log'); d.textContent += `${(performance.now() / 1000).toFixed(1).padStart(7)}s  ${t}\n`; d.scrollTop = d.scrollHeight; };
+
+function route(from, to) {
+  if (from === to) return [];
+  const edges = Object.entries(m.clips).filter(([, c]) => !c.loop);
+  const seen = new Set([from]); const q = [[from, []]];
+  while (q.length) {
+    const [pose, path] = q.shift();
+    for (const [name, c] of edges) {
+      if (c.from !== pose || seen.has(c.to)) continue;
+      const next = [...path, name];
+      if (c.to === to) return next;
+      seen.add(c.to); q.push([c.to, next]);
+    }
+  }
+  return null;
+}
+const stateKey = (d) => d === 'closed' ? 'away' : d;
+const hasState = (d) => !!m.states[stateKey(d)];
+
+function decideNext() {
+  if (pinned && pinned === cur) return cur;
+  const target = m.states[stateKey(desired)] || m.states.away;
+  const pose = m.clips[cur].to;
+  if (pose === target.pose) return target.loop;
+  const p = route(pose, target.pose);
+  return p && p.length ? p[0] : target.loop;
+}
+
+function play(name) {
+  cur = name;
+  // swap in the spare video (preloaded) so the cut is instant
+  spare.src = urls[name]; spare.muted = !$('sound').checked;
+  spare.style.visibility = 'visible'; video.style.visibility = 'hidden';
+  video.pause();
+  [video, spare] = [spare, video];
+  video.currentTime = 0; video.play().catch(() => {});
+  log(`play ${name}  (${m.clips[name].from} → ${m.clips[name].to}${m.clips[name].loop ? ', loop' : ''})`);
+  updateLoop();
+  render();
+}
+// Like the building (index.html, Player.tick): a loop that should simply go on loops natively on the same
+// video, with no reload, so its seam sounds and looks as it will in the building. When the wish changes,
+// native looping is switched off and the clip plays out, then 'ended' moves on.
+function updateLoop() {
+  const on = !!m.clips[cur].loop && decideNext() === cur;
+  if (video.loop !== on) { video.loop = on; if (on) log(`  ${cur} loops natively`); }
+}
+function onEnded(e) { if (e.target === video) play(decideNext()); }
+// Size the stage to the clip's native frame: full width up to its own pixel width, at its own aspect ratio.
+function fitStage(e) {
+  const v = e.target;
+  if (v !== video || !v.videoWidth) return;
+  const s = document.documentElement.style;
+  s.setProperty('--native-w', `${v.videoWidth}px`);
+  s.setProperty('--native-ar', `${v.videoWidth} / ${v.videoHeight}`);
+}
+for (const v of [$('va'), $('vb')]) {
+  v.addEventListener('ended', onEnded);
+  v.addEventListener('loadedmetadata', fitStage);
+}
+
+function setState(s) {
+  desired = s; pinned = null;
+  log(`wish → ${s}${hasState(s) ? '' : '  (no such state in manifest: shows away)'}`);
+  if (cur === m.states.away.loop && s !== 'closed' && hasState(s)) play(decideNext());  // skip the empty loop like the building does
+  else updateLoop();
+  render();
+}
+
+function render() {
+  const st = $('states'); st.innerHTML = '';
+  for (const [k, label] of STATES) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.disabled = k !== 'closed' && !m.states[k];
+    b.className = desired === k ? 'want' : '';
+    b.onclick = () => setState(k);
+    st.appendChild(b);
+  }
+  const missing = STATES.filter(([k]) => k !== 'closed' && !m.states[k]).map(([k]) => k);
+  $('statehint').innerHTML = missing.length ? `<span class="miss">Missing in this room's manifest: ${missing.join(', ')}</span>` : 'All states present.';
+  const c = cur && m.clips[cur];
+  const target = m.states[stateKey(desired)] || m.states.away;
+  const pending = c ? (c.to === target.pose ? target.loop : (route(c.to, target.pose) || ['(no route)'])[0]) : '';
+  $('status').innerHTML = c
+    ? `clip: <b>${cur}</b><br>pose: ${c.from} → ${c.to}${c.loop ? ' (loop)' : ''}<br>wished state: <b>${desired}</b> (${target.pose})<br>next: ${pending}`
+    : 'loading…';
+  const cb = $('clipbtns'); cb.innerHTML = '';
+  for (const name of Object.keys(m.clips)) {
+    const b = document.createElement('button');
+    b.textContent = name; b.className = name === cur ? 'now' : '';
+    b.onclick = () => { pinned = m.clips[name].loop ? name : null; play(name); };
+    cb.appendChild(b);
+  }
+}
+
+async function load(r) {
+  room = r; log(`loading ${r}…`);
+  m = await (await fetch(`/apartment-assets/${r}/manifest.json`)).json();
+  for (const u of Object.values(urls)) URL.revokeObjectURL(u);
+  urls = {};
+  await Promise.all(Object.entries(m.clips).map(async ([n, c]) => {
+    urls[n] = URL.createObjectURL(await (await fetch(`/apartment-assets/${r}/${c.file}`)).blob());
+  }));
+  desired = 'closed';
+  play(m.states.away.loop);
+  history.replaceState(null, '', `?room=${r}`);
+}
+
+(async () => {
+  const { apartments } = await (await fetch('/apartment-assets/building.json')).json();
+  for (const a of apartments) { const o = document.createElement('option'); o.value = o.textContent = a; $('room').appendChild(o); }
+  const want = new URLSearchParams(location.search).get('room');
+  if (want && apartments.includes(want)) $('room').value = want;
+  $('room').onchange = () => load($('room').value);
+  $('sound').onchange = () => { video.muted = spare.muted = !$('sound').checked; };
+  load($('room').value);
+})();
+</script>

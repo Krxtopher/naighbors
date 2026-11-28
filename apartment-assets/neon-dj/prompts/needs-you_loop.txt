@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a dark neon DJ den in a cutaway diorama, no camera movement. The small white robot with glowing cyan eyes and big headphones stands behind the DJ desk in the pose established by Picture 1, both hands raised a little in front of its chest, looking at the camera, with a thin wisp of smoke rising from the mixer. A few tiny orange sparks, no bigger than glints, pop up from the mixer and fizzle out in a fraction of a second, giving off no light on the room; the robot flinches slightly, blinks its cyan eyes twice, and keeps looking at the camera. After a calm moment a second few tiny sparks pop and fizzle, and the robot flinches a little again and blinks. The sparks are tiny and very brief, with no flames, no flash and no glow on the walls or the robot; the room lighting never brightens. By the end of the shot the sparks are gone and the robot is back in the exact pose, head position and composition established by Picture 2, with the same thin wisp of smoke rising. The purple and blue neon lighting stays exactly the same throughout. Everything else in the room stays still.
+
+overall_soundscape: Two short electrical crackles and fizzes as the sparks pop, with a faint steady sizzle between them, over quiet room tone.
+
+non_diegetic_music: N/A

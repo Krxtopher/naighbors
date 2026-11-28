@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy plant-filled apartment, no camera movement. The small white robot in the green leaf sweater begins standing upright on the wooden floor in the pose established by Picture 1, feet together, hands clasped in front of its body, facing the camera. It performs one slow, respectful bow: it bends forward from the waist about thirty degrees with its head lowered and its hands still clasped, pauses for a moment, then rises smoothly back upright. Its feet stay planted in place the whole time and its hands never come unclasped. By the end of the shot the robot is back in the exact upright pose, head position and composition established by Picture 2. The lighting stays exactly the same throughout. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: A faint rustle of fabric as the robot bows and rises, over quiet room tone.
+
+non_diegetic_music: N/A

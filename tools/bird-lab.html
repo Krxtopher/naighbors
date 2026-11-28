@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird lab</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #1b1411; color: #f3e3cf; font: 14px system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #d8a46a; margin: 0 0 8px; }
+  h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #b99773; margin: 14px 0 4px; font-weight: 600; }
+  button { background: #d8a46a; color: #2a1a0e; border: 0; border-radius: 6px; padding: 5px 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.sec { background: rgba(255,220,180,.14); color: #f3e3cf; }
+  select { background: #2a1d16; color: inherit; border: 1px solid rgba(255,220,180,.25); border-radius: 6px; padding: 3px; }
+
+  /* The sky: one strip per species, sticky so the birds stay in view while you scroll the controls. */
+  #sky { position: sticky; top: 0; z-index: 2; background: #120c09; border-bottom: 1px solid rgba(255,220,180,.2); }
+  @media (max-height: 640px) { #sky { position: static; } }
+  .strip { position: relative; border-top: 1px solid rgba(255,220,180,.12); }
+  .strip canvas { display: block; width: 100%; }
+  .strip.backdrop { background: url(/assets/city-backdrop-1b.png) center 18% / cover; }
+  .strip.plain { background: #b9a9b6; }
+  .strip .name { position: absolute; left: 10px; top: 6px; font: 600 12px system-ui; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
+
+  /* Model view: both species side by side, square, small enough that the anatomy sliders stay in reach. */
+  #model { position: sticky; top: 0; z-index: 2; background: #120c09; border-bottom: 1px solid rgba(255,220,180,.2);
+    display: none; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
+  body.model #model { display: grid; }
+  body.model #sky, body:not(.model) .model-only, body.model .flight-only { display: none !important; }
+  #model .cell { position: relative; justify-self: center; width: min(100%, 46vh); }
+  #model canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; background: #cbbfc8; cursor: grab; touch-action: none; }
+  #model canvas:active { cursor: grabbing; }
+  #model .name { position: absolute; left: 10px; top: 6px; font: 600 12px system-ui; color: #2e2238; pointer-events: none; }
+  .tabs { display: inline-flex; border: 1px solid rgba(255,220,180,.3); border-radius: 7px; overflow: hidden; }
+  .tabs button { border-radius: 0; background: transparent; color: #f3e3cf; }
+  .tabs button.on { background: #d8a46a; color: #2a1a0e; }
+  #modelCtls { display: contents; }
+  .btns { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13px; }
+  .btns button { padding: 3px 7px; font-weight: 600; }
+  textarea.wing { width: 100%; height: 92px; box-sizing: border-box; background: #0c0806; color: #e8d6bd; border: 1px solid rgba(255,220,180,.2);
+    border-radius: 6px; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 6px; margin-top: 4px; }
+  textarea.wing.bad { border-color: #e2584d; }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 16px; background: #120c09; }
+  #sharedCtls { display: contents; }
+  #bar label.s { white-space: nowrap; }
+  #bar .ctl { display: flex; white-space: nowrap; align-items: center; gap: 6px; font-size: 13px; }
+  #bar input[type=range] { width: 110px; }
+  #bar output { font: 12px ui-monospace, Consolas, monospace; color: #cbb89f; min-width: 34px; }
+
+  #controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px 28px; padding: 16px; }
+  .col { min-width: 0; }
+  .col .head { display: flex; align-items: center; gap: 8px; }
+  .col .head h2 { margin: 0; flex: 1; }
+  label.s { display: grid; grid-template-columns: 128px 1fr 54px; align-items: center; gap: 8px; margin: 3px 0; font-size: 13px; cursor: default; }
+  label.s input { width: 100%; }
+  label.s output { text-align: right; font: 12px ui-monospace, Consolas, monospace; color: #cbb89f; }
+  label.s.changed output { color: #ffcf8a; font-weight: 700; }
+  label.s .u { color: #8f7a63; font-size: 11px; }
+  .hint { color: #8f7a63; font-size: 12px; margin: 4px 0 0; }
+  dialog { background: #120c09; color: inherit; border: 1px solid rgba(255,220,180,.3); border-radius: 10px; width: min(760px, 92vw); }
+  dialog textarea { width: 100%; height: 360px; box-sizing: border-box; background: #0c0806; color: #e8d6bd; border: 1px solid rgba(255,220,180,.2);
+    border-radius: 6px; font: 12px/1.45 ui-monospace, Consolas, monospace; padding: 8px; }
+  dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="model"></div>
+<div id="bar">
+  <h1>Bird lab</h1>
+  <span class="tabs"><button id="tabFlight">Flight</button><button id="tabModel">Model</button></span>
+  <button id="pause" class="sec flight-only">Pause</button>
+  <button id="step" class="sec flight-only" title="One frame forward (while paused)">Step</button>
+  <button id="restart" class="sec flight-only">Restart</button>
+  <span id="sharedCtls" class="flight-only"></span>
+  <span id="modelCtls" class="model-only"></span>
+  <button id="export">Export changes</button>
+  <button id="resetAll" class="sec">Reset all</button>
+</div>
+<div id="controls"></div>
+<dialog id="out">
+  <h2>Changes from the app's current values</h2>
+  <textarea id="outText" readonly spellcheck="false"></textarea>
+  <div class="row"><button id="copy">Copy</button><button id="close" class="sec">Close</button></div>
+</dialog>
+<script>
+// A sandbox for the birds in index.html (the "---- Birds" and "---- Bird sprites" sections). One strip per species,
+// one bird flying across it on a loop. The flight model, shape and pose library below are a copy of the app's
+// with its constants turned into parameters, so keep them in step with index.html when either changes.
+// Values persist in localStorage; "Export changes" lists what differs from the app's defaults.
+
+const BIRD_INK = [46, 34, 58];
+// Perspective constants (BIRD_FOCAL, BIRD_NEAR in index.html) are the Focal length and Nearest sliders: S.shared.
+const STRIP_H = 220;                    // css px per strip, whatever the scale (big scales may clip the bounds)
+const SPRITE_YAWS = 10, SPRITE_YAW0 = 45 * Math.PI / 180, SPRITE_YAW1 = 135 * Math.PI / 180;
+const WINGS = {
+  glider: [[.14, 0], [.15, .16], [.16, .32], [.17, .47], [.17, .47], [.07, .6], [-.06, .74], [-.19, .87], [-.32, 1], [-.32, 1],
+           [-.31, .9], [-.25, .76], [-.21, .62], [-.2, .48], [-.22, .32], [-.22, .16], [-.2, 0]],
+  sparrow: [[.14, 0], [.2, .15], [.22, .32], [.2, .5], [.16, .66], [.1, .8], [.02, .92], [-.08, .99], [-.16, 1], [-.24, .97],
+            [-.28, .85], [-.3, .68], [-.3, .5], [-.29, .3], [-.27, .12], [-.24, 0]],
+};
+// App defaults. Ranges are [min, max] pairs in the app; here they're split into ...Min / ...Max.
+const DEFAULTS = {
+  shared: { scale: 1, slow: 1, yaw: 90, pitch: .35, dir: 'right', snap: true, perspective: true, trail: true, vary: false, bg: 'backdrop', view: 'flight', pathPersp: true, horizon: 210, focal: 2.1, near: .85 },
+  // Model view: orientation in degrees (yaw as in the app: 0 = flying straight away, 90 = profile, head right),
+  // a held wing pose, and how it's drawn.
+  model: { yaw: 60, elev: 20, roll: 0, wrist: .3, tip: .25, fold: 0, flap: false, beat: .15, style: 'parts', points: true, axes: true, appProj: false },
+  glider: {
+    spanMin: 48, spanMax: 61, depthMin: .5, depthMax: 1, speedMin: 255, speedMax: 460, freqMin: 1.9, freqMax: 3,
+    flapMin: .82, flapMax: 1.54, restMin: .82, restMax: 2.14,
+    tipLag: .75, hop: .05, beatPitch: .105, ampEase: 7, glideWrist: .45, glideTip: -.25, lift: 6, sink: 1, bobMax: 10,
+    tiltGain: .4, tiltMax: .2, wobble: 1,
+    wrist: .47, body: .36, girth: .11, headX: .34, headR: .085, tailRoot: -.18, tailEnd: -.34, tailW: .09, tailFork: -.03, headStyle: 'profile', headBulge: .5, headY: 0,
+  },
+  sparrow: {
+    spanMin: 40, spanMax: 48, depthMin: .8, depthMax: 1, speedMin: 508, speedMax: 864, freqMin: 9, freqMax: 11,
+    flapMin: .22, flapMax: .4, restMin: .2, restMax: .36,
+    tipLag: .6, hop: .04, beatPitch: .04, ampEase: 30, gravity: 35, foldEase: 22, unfoldEase: 30,
+    tiltGain: .3, tiltMax: .2, wobble: 1,
+    wrist: .42, body: .42, girth: .15, headX: .294, headR: .128, tailRoot: -.32, tailEnd: -.72, tailW: .14, tailFork: .01, headStyle: 'profile', headBulge: .5, headY: 0,
+  },
+};
+// [key, label, min, max, step, unit]
+function groups(kind) {
+  const sparrow = kind === 'sparrow';
+  return [
+    ['Size and speed (sampled per flight; beats/s follows speed)', [
+      ['spanMin', 'Wingspan min', 10, 160, 1, 'px'], ['spanMax', 'Wingspan max', 10, 160, 1, 'px'],
+      ['depthMin', 'Depth min', .1, 1.2, .05], ['depthMax', 'Depth max', .1, 1.2, .05],
+      ['speedMin', 'Speed min', 50, 2000, 5, 'px/s'], ['speedMax', 'Speed max', 50, 2000, 5, 'px/s'],
+      ['freqMin', 'Beats/s min', .5, 25, .1], ['freqMax', 'Beats/s max', .5, 25, .1]]],
+    ['Wingbeat', [
+      ['tipLag', 'Tip lag', 0, 1.6, .05, 'rad'], ['hop', 'Hop per beat', 0, .2, .005, 'span'], ['beatPitch', 'Body pitch', 0, .3, .005, 'rad'], ['ampEase', 'Beat start/stop', 1, 80, 1, '/s']]],
+    ['Rhythm', [
+      ['flapMin', 'Burst min', .05, 10, .01, 's'], ['flapMax', 'Burst max', .05, 10, .01, 's'],
+      ['restMin', sparrow ? 'Bound min' : 'Glide min', 0, 3, .01, 's'], ['restMax', sparrow ? 'Bound max' : 'Glide max', 0, 3, .01, 's']]],
+    sparrow
+      ? ['Bound', [['gravity', 'Fall', 0, 120, 1, 'span/s²'], ['foldEase', 'Fold speed', 1, 80, 1, '/s'], ['unfoldEase', 'Unfold speed', 1, 80, 1, '/s']]]
+      : ['Glide', [['glideWrist', 'Arm set', -.6, 1, .01], ['glideTip', 'Hand set', -.8, 1, .01], ['lift', 'Rise flapping', 0, 80, 1, 'px/s'], ['sink', 'Sink gliding', 0, 80, 1, 'px/s'], ['bobMax', 'Rise/sink limit', 0, 80, 1, 'px']]],
+    ['Attitude', [
+      ['tiltGain', 'Nose follows path', 0, 3, .05], ['tiltMax', 'Nose limit', 0, .8, .01, 'rad'], ['wobble', 'Wander', 0, 5, .1, '×']]],
+    ['Shape (half-wingspans)', [
+      ['wrist', 'Wrist at', .05, .95, .01], ['body', 'Body length', .05, .8, .01], ['girth', 'Body girth', .02, .4, .01],
+      ['headX', 'Head forward (sphere)', 0, .8, .01], ['headR', 'Head size (sphere)', .02, .3, .005], ['headY', 'Head height (sphere)', -.1, .15, .005], ['headBulge', 'Head bulge (no sphere)', 0, 1.5, .05],
+      ['tailRoot', 'Tail root', -.6, 0, .01], ['tailEnd', 'Tail end', -1.2, -.1, .01], ['tailW', 'Tail spread', 0, .4, .01],
+      ['tailFork', 'Tail fork', -.2, .6, .01]]],
+  ];
+}
+const SHARED = [
+  ['scale', 'Scale', .2, 4, .05, '×'], ['slow', 'Speed', .05, 2, .05, '×'],
+  ['yaw', 'Heading', 45, 135, 1, '°'], ['pitch', 'View from below', -.5, 1, .01], ['horizon', 'Horizon below (lab only)', 50, 3000, 10, 'px'],
+  ['focal', 'Focal length', .5, 6, .1], ['near', 'Nearest', .3, 1, .01],
+];
+// Where each non-SPECIES parameter lives in index.html, for "Export changes".
+const WHERE = {
+  tipLag: 'phase lag: `b.phase - .75` / `- .6` in birdTick and `p - .75` / `p - .6` in buildPoseLibrary',
+  ampEase: 'glideEase in SPECIES (glider) / `ease(30)` in birdTick (sparrow)',
+  hop: 'hop in SPECIES', beatPitch: 'pitch in SPECIES',
+  glideWrist: 'glide[0] in SPECIES', glideTip: 'glide[1] in SPECIES',
+  lift: 'lift in SPECIES', sink: 'sink in SPECIES', bobMax: 'bob in SPECIES',
+  gravity: 'SPARROW_G', foldEase: '`ease(b.flapping ? 30 : 22)` for b.fold (the 22)', unfoldEase: '`ease(b.flapping ? 30 : 22)` for b.fold (the 30)',
+  tiltGain: '`(sparrow ? .3 : .4)` in the tilt line', tiltMax: 'the tilt clamp `-.2, .2` (shared by both kinds in the app)',
+  wobble: 'the `* 8 * f.sc` and `* 6 * f.sc` wander amplitudes (shared by both kinds in the app)',
+  headStyle: '"profile" is the app\'s SPECIES[kind].profile (side-on outline); "sphere" is the body ellipse plus head circle; "bulge" (not in the app) draws the body as a row of overlapping spheres, fatter toward the front',
+  headBulge: 'see headStyle: how much fatter the front of the body gets (the radius grows by 1 + bulge × t along the body)',
+  headY: 'the head centre height `P(sp.head[0], 0, 0)` in paintBird (the 0)',
+  horizon: 'lab only: the app puts the horizon at the middle of the backdrop image (birdHorizon), so each flock\'s distance to it depends on its height',
+  focal: 'BIRD_FOCAL', near: 'BIRD_NEAR',
+  pitch: 'PITCH',
+};
+// The gull's side-on head, bill, body and tail, [x, y], traced from photos of gulls in flight (Larus argentatus,
+// Larus dominicanus/fuscus); the app's SPECIES.glider.profile. Drawn when headStyle is 'profile'.
+const GULL_PROFILE = [[.336, -.065], [.336, -.065], [.314, -.043], [.291, -.022], [.282, .019], [.265, .049], [.238, .068], [.207, .072], [.166, .066], [.072, .088], [-.076, .08], [-.178, .066], [-.353, .036], [-.36, .025], [-.36, .025], [-.236, .007], [-.134, -.022], [-.003, -.068], [.124, -.085], [.207, -.082], [.26, -.068], [.282, -.052], [.299, -.064], [.317, -.074]];
+// The sparrow's, traced from a chaffinch in level flight (Fringilla coelebs; the same build) and checked against
+// house sparrows (Passer domesticus); the app's SPECIES.sparrow.profile.
+const SPARROW_PROFILE = [[.395, .042], [.395, .042], [.371, .078], [.345, .115], [.33, .17], [.305, .215], [.265, .24], [.22, .235], [.18, .205], [.074, .145], [-.103, .059], [-.321, -.005], [-.469, -.01], [-.619, -.035], [-.74, -.065], [-.74, -.065], [-.73, -.12], [-.54, -.125], [-.376, -.145], [-.192, -.188], [-.003, -.194], [.148, -.136], [.239, -.054], [.298, .012], [.34, .049], [.368, .041]];
+const PROFILES = { glider: GULL_PROFILE, sparrow: SPARROW_PROFILE };
+const KINDS = ['glider', 'sparrow'];
+for (const k of KINDS) DEFAULTS[k].wing = WINGS[k];   // [x, u] pairs: x along the body (+ forward), u out along the span (0 root, 1 tip)
+for (const k of KINDS) DEFAULTS[k].profile = PROFILES[k];
+// Anatomy drafts from photos taken from below (Wikimedia Commons: Apus apus, Hirundo rustica, Passer domesticus,
+// and gulls: Larus michahellis, Chroicocephalus ridibundus).
+// Shape keys only; flight settings are left alone. "App" puts back the app's current shape.
+// The glide pose goes with the shape (a swift and a gull hold their wings differently), for the kinds that glide.
+const SHAPE_KEYS = ['wing', 'wrist', 'body', 'girth', 'headX', 'headR', 'tailRoot', 'tailEnd', 'tailW', 'tailFork', 'headStyle', 'headBulge', 'headY', 'glideWrist', 'glideTip', 'profile'];
+const DRAFTS = {
+  glider: {
+    // Common swift: a short arm and a long, narrow, scythe-curved hand; the leading edge bows forward at the
+    // wrist and the tip sweeps back level with the tail. Slim forked tail, head blended into the body.
+    Swift: { glideWrist: .22, glideTip: .17, headStyle: 'sphere', wrist: .32, body: .3, girth: .09, headX: .27, headR: .07, tailRoot: -.22, tailEnd: -.52, tailW: .12, tailFork: .12,
+      wing: [[.1, 0], [.16, .12], [.18, .25], [.15, .38], [.06, .52], [-.08, .66], [-.25, .8], [-.42, .92], [-.55, 1], [-.55, 1],
+             [-.54, .9], [-.4, .75], [-.26, .58], [-.17, .4], [-.13, .2], [-.12, 0]] },
+    // Barn swallow: a broader inner wing and less sweep than the swift; deeply forked tail with outer streamers.
+    Swallow: { glideWrist: .22, glideTip: .17, headStyle: 'sphere', wrist: .38, body: .3, girth: .1, headX: .29, headR: .075, tailRoot: -.22, tailEnd: -.78, tailW: .1, tailFork: .36,
+      wing: [[.1, 0], [.17, .15], [.19, .3], [.16, .45], [.08, .6], [-.04, .75], [-.17, .88], [-.3, 1], [-.3, 1],
+             [-.36, .9], [-.3, .75], [-.24, .58], [-.2, .4], [-.17, .2], [-.15, 0]] },
+    // Gull (Larus, Chroicocephalus): a long, broad arm held nearly square to the body out to the wrist, which is the
+    // wing's most forward point; then a narrow hand swept back to a pointed tip, the trailing edge stepping in where
+    // the primaries start. Stouter body, a head and bill well forward, and a short, wide, square-ended tail.
+    Gull: { glideWrist: .45, glideTip: -.25, wrist: .47, body: .36, girth: .11, headX: .34, headR: .085, tailRoot: -.18, tailEnd: -.34, tailW: .09, tailFork: -.03,
+      headStyle: 'profile', profile: GULL_PROFILE,
+      // Leading edge: straight out to the wrist (doubled: a corner), then straight back to the tip (doubled: sharp).
+      wing: [[.14, 0], [.15, .16], [.16, .32], [.17, .47], [.17, .47], [.07, .6], [-.06, .74], [-.19, .87], [-.32, 1], [-.32, 1],
+             [-.31, .9], [-.25, .76], [-.21, .62], [-.2, .48], [-.22, .32], [-.22, .16], [-.2, 0]] },
+  },
+  sparrow: {
+    // House sparrow: broad all the way out, a blunt rounded tip, little sweep; square-ended tail.
+    'House sparrow': { headStyle: 'profile', profile: SPARROW_PROFILE, wrist: .42, body: .42, girth: .15, headX: .4, headR: .12, tailRoot: -.32, tailEnd: -.72, tailW: .14, tailFork: .01,
+      wing: [[.14, 0], [.2, .15], [.22, .32], [.2, .5], [.16, .66], [.1, .8], [.02, .92], [-.08, .99], [-.16, 1], [-.24, .97],
+             [-.28, .85], [-.3, .68], [-.3, .5], [-.29, .3], [-.27, .12], [-.24, 0]] },
+  },
+};
+const sameWing = (k) => JSON.stringify(S[k].wing) === JSON.stringify(DEFAULTS[k].wing);
+
+let S = (() => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('bird-lab-2') || '{}'); } catch {}
+  return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, { ...DEFAULTS[k], ...(saved[k] || {}) }]));
+})();
+const save = () => localStorage.setItem('bird-lab-2', JSON.stringify(S));
+// Pins: hold a min/max range at one value while testing (e.g. PINS.glider.span = 55). A lab-only override: kept
+// apart from S, so it never shows up in "Export changes" and the range underneath stays as it was.
+let PINS = (() => { try { return { glider: {}, sparrow: {}, ...JSON.parse(localStorage.getItem('bird-lab-pins') || '{}') }; } catch { return { glider: {}, sparrow: {} }; } })();
+const savePins = () => localStorage.setItem('bird-lab-pins', JSON.stringify(PINS));
+
+function mulberry32(a) {
+  return () => {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---- Shape and poses (copied from index.html, constants parameterised) ----
+function shapeOf(kind) {
+  const p = S[kind];
+  return { wing: p.wing, wrist: p.wrist, body: p.body, girth: p.girth, head: [p.headX, p.headR, p.headY], headStyle: p.headStyle, headBulge: p.headBulge, profile: p.profile, tail: [p.tailRoot, p.tailEnd, p.tailW, p.tailFork] };
+}
+function birdPoly(ctx, pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }
+  if (a < 0) pts.reverse();
+  const n = pts.length, mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
+  const m0 = mid(0); ctx.moveTo(m0[0], m0[1]);
+  for (let i = 1; i <= n; i++) { const c = pts[i % n], m = mid(i); ctx.quadraticCurveTo(c[0], c[1], m[0], m[1]); }
+  ctx.closePath();
+}
+// "Bulge" head: no head sphere; the body is a row of overlapping spheres along its axis whose radii follow an
+// egg profile, girth × √(1 − t²) × (1 + bulge × t) for t from tail (−1) to nose (+1), so the front swells into a head.
+// Returns [x, y, z, r] in model units.
+function bodySpheres(sp, n = 13) {
+  return Array.from({ length: n }, (_, i) => {
+    const t = -.9 + 1.8 * i / (n - 1);
+    return [sp.body * t, 0, 0, sp.girth * .95 * Math.sqrt(1 - t * t) * (1 + sp.headBulge * t)];
+  });
+}
+const circlePts = (x, y, r, n) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 6.283), y + r * Math.sin(i / n * 6.283)]);
+function paintBird(ctx, w, sp, wrist, tip, fold, yaw, pitch) {
+  const h = w / 2, sy = Math.sin(yaw), cyw = Math.cos(yaw);
+  const P = (x, y, z) => {
+    const X = x * sy + z * cyw, D = x * cyw - z * sy;
+    return [X * h, -(y - D * pitch) * h];   // seen from below: farther parts sit lower
+  };
+  // An ellipsoid's outline under P, as a polygon: P is linear, so the outline is the ellipse spanned by the images
+  // of its three semi-axes (c: centre, r: semi-axes along x, y, z, in half-wingspans). This keeps the body lined up
+  // with the head and tail, which P tilts when the bird is angled toward or away from us.
+  const ellipsoid = (c, r, n) => {
+    const o = P(...c), v = [P(1, 0, 0), P(0, 1, 0), P(0, 0, 1)];
+    let a = 0, b = 0, d = 0;
+    for (let i = 0; i < 3; i++) { a += r[i] ** 2 * v[i][0] ** 2; b += r[i] ** 2 * v[i][0] * v[i][1]; d += r[i] ** 2 * v[i][1] ** 2; }
+    const th = .5 * Math.atan2(2 * b, a - d), m = (a + d) / 2, q = Math.hypot((a - d) / 2, b);
+    const l1 = Math.sqrt(m + q), l2 = Math.sqrt(Math.max(0, m - q)), c1 = Math.cos(th), s1 = Math.sin(th);
+    return Array.from({ length: n }, (_, i) => {
+      const u = i / n * 6.283, e = l1 * Math.cos(u), f = l2 * Math.sin(u);
+      return [o[0] + e * c1 - f * s1, o[1] + e * s1 + f * c1];
+    });
+  };
+  const aw = wrist * .85 * (1 - fold), at = (tip * 1.0 - .05) * (1 - fold), spread = 1 - .8 * fold;
+  ctx.beginPath();
+  for (const s of [-1, 1]) {
+    birdPoly(ctx, sp.wing.map(([x, u]) => {
+      const ui = Math.min(u, sp.wrist), uo = Math.max(0, u - sp.wrist);
+      return P(x - .16 * fold * u, (ui * Math.sin(aw) + uo * Math.sin(at)) * spread,
+               s * (sp.girth * .8 + (ui * Math.cos(aw) + uo * Math.cos(at)) * spread));
+    }));
+  }
+  if (sp.headStyle === 'profile' && sp.profile) {   // the app's side-on outline plus a slim ellipsoid for width
+    birdPoly(ctx, sp.profile.map(([x, y]) => P(x, y, 0)));
+    birdPoly(ctx, ellipsoid([-.02, 0, 0], [sp.body * .8, .05, sp.girth], 14));
+  } else if (sp.headStyle === 'bulge') {
+    for (const [x, y, z, r] of bodySpheres(sp)) { const [cx, cy] = P(x, y, z); birdPoly(ctx, circlePts(cx, cy, r * h, 12)); }
+  } else {
+    birdPoly(ctx, ellipsoid([0, 0, 0], [sp.body, sp.girth * .9, sp.girth], 14));
+    birdPoly(ctx, ellipsoid([sp.head[0], sp.head[2], 0], [sp.head[1], sp.head[1], sp.head[1]], 10));
+  }
+  const [t0, t1, tw, fork] = sp.tail;   // fork: the middle point sits at t1 + fork (the app has -.04: slightly pointed)
+  const outline = sp.headStyle === 'profile' && sp.profile;   // the side-on outline already has the tail
+  if (!outline) birdPoly(ctx, [P(t0, .03, .05), P(t1, .06, tw), P(t1 + fork, .02, 0), P(t1, -.01, -tw), P(t0, -.03, -.05)]);
+  ctx.fill();
+}
+function buildPoseLibrary(kind) {
+  const p = S[kind], poses = [], ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 2 * Math.PI));
+  if (kind === 'sparrow') {
+    ring(16, q => poses.push([Math.cos(q), Math.cos(q - p.tipLag), 0]));
+    for (const f of [.2, .4, .6, .8])
+      ring(f < .5 ? 16 : 8, q => poses.push([(1 - f) * Math.cos(q), (1 - f) * Math.cos(q - p.tipLag), f]));
+    poses.push([0, 0, 1]);
+  } else {
+    const gw = p.glideWrist, gt = p.glideTip;
+    ring(32, q => poses.push([Math.cos(q), Math.cos(q - p.tipLag), 0]));
+    for (const a of [.25, .5, .75])
+      ring(16, q => poses.push([a * Math.cos(q) + (1 - a) * gw, a * Math.cos(q - p.tipLag) + (1 - a) * gt, 0]));
+    poses.push([gw, gt, 0]);
+  }
+  return poses;
+}
+function nearestPose(poses, wrist, tip, fold) {
+  let best = poses[0], bd = Infinity;
+  for (const q of poses) {
+    const d = (q[0] - wrist) ** 2 + (q[1] - tip) ** 2 + 2 * (q[2] - fold) ** 2;
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+
+// ---- Model view: the same 3D model paintBird() builds, under a full rotation ----
+// Model axes, in half-wingspans: x forward, y up, z out along the right wing. The parts and their sizes are the
+// ones paintBird() uses (body ellipsoid body × .9 girth × girth, a spherical head, a flat fanned tail), but here
+// they're rotated properly (yaw, then camera height, with a bank about the body axis first) and drawn
+// orthographically, instead of the app's cheap yaw-plus-shear projection. "App's projection" shows the latter.
+function modelParts(kind, wrist, tip, fold) {
+  const sp = shapeOf(kind);
+  const aw = wrist * .85 * (1 - fold), at = (tip * 1.0 - .05) * (1 - fold), spread = 1 - .8 * fold;
+  const wings = [-1, 1].map(s => sp.wing.map(([x, u]) => {
+    const ui = Math.min(u, sp.wrist), uo = Math.max(0, u - sp.wrist);
+    return [x - .16 * fold * u, (ui * Math.sin(aw) + uo * Math.sin(at)) * spread,
+            s * (sp.girth * .8 + (ui * Math.cos(aw) + uo * Math.cos(at)) * spread)];
+  }));
+  const [t0, t1, tw, fork] = sp.tail;
+  return {
+    wings,
+    body: { c: [0, 0, 0], r: [sp.body, sp.girth * .9, sp.girth] },
+    head: { c: [sp.head[0], sp.head[2], 0], r: sp.head[1] },
+    tail: [[t0, .03, .05], [t1, .06, tw], [t1 + fork, .02, 0], [t1, -.01, -tw], [t0, -.03, -.05]],
+  };
+}
+// Returns p -> [X right, Y up, depth away from the camera].
+function makeView(yawD, elevD, rollD) {
+  const t = yawD * Math.PI / 180, e = elevD * Math.PI / 180, r = rollD * Math.PI / 180;
+  const st = Math.sin(t), ct = Math.cos(t), se = Math.sin(e), ce = Math.cos(e), sr = Math.sin(r), cr = Math.cos(r);
+  return ([x, y, z]) => {
+    const y1 = y * cr - z * sr, z1 = y * sr + z * cr;   // bank: + puts the right wing down
+    const X = x * st + z1 * ct, D = x * ct - z1 * st;   // the app's yaw
+    return [X, y1 * ce + D * se, D * ce - y1 * se];      // camera above (+) or below (-)
+  };
+}
+// The outline of an ellipsoid (semi-axes r along the model axes) under the view, as a polygon.
+function ellipsePts(T, c, r, n = 36) {
+  const v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(T), o = T(c);
+  let a = 0, b = 0, d = 0;
+  for (let i = 0; i < 3; i++) { a += r[i] ** 2 * v[i][0] ** 2; b += r[i] ** 2 * v[i][0] * v[i][1]; d += r[i] ** 2 * v[i][1] ** 2; }
+  const th = .5 * Math.atan2(2 * b, a - d), m = (a + d) / 2, q = Math.sqrt(((a - d) / 2) ** 2 + b * b);
+  const l1 = Math.sqrt(Math.max(0, m + q)), l2 = Math.sqrt(Math.max(0, m - q)), c1 = Math.cos(th), s1 = Math.sin(th);
+  return Array.from({ length: n }, (_, i) => {
+    const u = i / n * 2 * Math.PI, p = l1 * Math.cos(u), w = l2 * Math.sin(u);
+    return [o[0] + p * c1 - w * s1, o[1] + p * s1 + w * c1, o[2]];
+  });
+}
+const PART_COLORS = { wingL: 'rgba(52,96,150,.55)', wingR: 'rgba(70,130,190,.6)', body: 'rgba(170,96,40,.75)', head: 'rgba(200,130,60,.85)', tail: 'rgba(120,70,160,.65)' };
+class ModelView {
+  constructor(kind) {
+    this.kind = kind; this.phase = 0;
+    const cell = document.createElement('div'); cell.className = 'cell';
+    this.canvas = document.createElement('canvas'); this.ctx = this.canvas.getContext('2d');
+    const name = document.createElement('div'); name.className = 'name'; name.textContent = kind;
+    cell.append(this.canvas, name);
+    document.getElementById('model').append(cell);
+    // Drag to turn it: across for heading, up and down for camera height.
+    let drag = null;
+    this.canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; this.canvas.setPointerCapture(e.pointerId); });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const m = S.model;
+      m.yaw = ((m.yaw + (e.clientX - drag[0]) * .5 + 540) % 360) - 180;
+      m.elev = clamp(m.elev + (e.clientY - drag[1]) * .5, -90, 90);
+      drag = [e.clientX, e.clientY];
+      refreshModelCtls();
+    });
+    this.canvas.addEventListener('pointerup', () => { drag = null; save(); });
+  }
+  draw(dt) {
+    const c = this.canvas, dpr = devicePixelRatio || 1, W = c.clientWidth;
+    if (!W) return;
+    if (c.width !== Math.round(W * dpr)) { c.width = c.height = Math.round(W * dpr); }
+    const ctx = this.ctx, m = S.model, p = S[this.kind];
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
+    let wrist = m.wrist, tip = m.tip, fold = m.fold;
+    if (m.flap) {   // full beats at the species' mean rate, slowed by Beat speed
+      this.phase += 2 * Math.PI * (p.freqMin + p.freqMax) / 2 * m.beat * dt;
+      wrist = Math.cos(this.phase); tip = Math.cos(this.phase - p.tipLag); fold = 0;
+    }
+    const h = W * .4, cx = W / 2, cy = W / 2;   // half-wingspan in px: the span fills 80% of the width
+    if (m.appProj) {   // exactly what the app paints (yaw and the PITCH shear only)
+      ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = `rgb(${BIRD_INK.join(',')})`;
+      paintBird(ctx, 2 * h, shapeOf(this.kind), wrist, tip, fold, m.yaw * Math.PI / 180, S.shared.pitch);
+      ctx.restore();
+      ctx.font = '11px ui-monospace, Consolas, monospace'; ctx.fillStyle = '#2e2238';
+      ctx.fillText(`app projection: yaw ${m.yaw}°, pitch ${S.shared.pitch} (camera height and bank ignored)`, 10, W - 10);
+      return;
+    }
+    const T = makeView(m.yaw, m.elev, m.roll), parts = modelParts(this.kind, wrist, tip, fold);
+    const S2 = ([X, Y]) => [cx + X * h, cy - Y * h];
+    const items = [
+      { name: 'wingL', pts: parts.wings[0].map(T), smooth: true },
+      { name: 'wingR', pts: parts.wings[1].map(T), smooth: true },
+      ...(shapeOf(this.kind).headStyle === 'profile' && shapeOf(this.kind).profile
+        // The side-on outline, flat in the body's vertical plane, plus the slim width ellipsoid.
+        ? [{ name: 'body', pts: shapeOf(this.kind).profile.map(([x, y]) => T([x, y, 0])), smooth: true },
+           { name: 'head', pts: ellipsePts(T, [-.02, 0, 0], [p.body * .8, .05, p.girth]) }]
+        : shapeOf(this.kind).headStyle === 'bulge'
+        // One item drawn as the union of its spheres' outlines (orthographic: each sphere is a circle).
+        ? [{ name: 'body', polys: bodySpheres(shapeOf(this.kind)).map(([x, y, z, r]) => { const [X, Y, D] = T([x, y, z]); return circlePts(X, Y, r, 24).map(q => [...q, D]); }) }]
+        : [{ name: 'body', pts: ellipsePts(T, parts.body.c, parts.body.r) },
+           { name: 'head', pts: ellipsePts(T, parts.head.c, [parts.head.r, parts.head.r, parts.head.r], 20) }]),
+      ...(shapeOf(this.kind).headStyle === 'profile' && shapeOf(this.kind).profile ? [] : [{ name: 'tail', pts: parts.tail.map(T), smooth: true }]),
+    ];
+    for (const it of items) { const all = it.polys ? it.polys.flat() : it.pts; it.depth = all.reduce((t, q) => t + q[2], 0) / all.length; }
+    items.sort((a, b) => b.depth - a.depth);   // far first
+    const ink = `rgb(${BIRD_INK.join(',')})`;
+    if (m.style === 'silhouette') {
+      ctx.beginPath();
+      for (const it of items) for (const poly of it.polys || [it.pts]) birdPoly(ctx, poly.map(S2));
+      ctx.fillStyle = ink; ctx.fill();
+    } else {
+      for (const it of items) {
+        ctx.beginPath();
+        if (it.polys) {   // a union: fill only (stroking would draw every sphere's edge)
+          for (const poly of it.polys) birdPoly(ctx, poly.map(S2));
+          ctx.fillStyle = PART_COLORS[it.name]; ctx.fill(); continue;
+        }
+        if (it.smooth) birdPoly(ctx, it.pts.map(S2));
+        else it.pts.map(S2).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)), ctx.closePath();
+        ctx.fillStyle = PART_COLORS[it.name]; ctx.fill();
+        ctx.strokeStyle = 'rgba(30,20,40,.7)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+    if (m.points) {   // wing outline vertices, numbered on the right wing (the order of the outline list)
+      ctx.font = '10px ui-monospace, Consolas, monospace';
+      parts.wings.forEach((w, s) => w.map(T).map(S2).forEach(([x, y], i) => {
+        ctx.fillStyle = s ? '#fff' : 'rgba(255,255,255,.5)';
+        ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 6.283); ctx.fill();
+        if (s) { ctx.fillStyle = '#1b1020'; ctx.fillText(i, x + 4, y - 4); }
+      }));
+      // The wrist joint line, where the outer wing bends from the inner.
+      const sp = shapeOf(this.kind), aw = wrist * .85 * (1 - fold), spread = 1 - .8 * fold;
+      for (const s of [-1, 1]) {
+        const root = S2(T([0, 0, s * sp.girth * .8])), wr = S2(T([0, sp.wrist * Math.sin(aw) * spread, s * (sp.girth * .8 + sp.wrist * Math.cos(aw) * spread)]));
+        ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(...root); ctx.lineTo(...wr); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    if (m.axes) {   // x forward (red), y up (green), z right wing (blue), from a corner
+      const o = [38, W - 38], L = 26;
+      for (const [v, col, lab] of [[[1, 0, 0], '#c0392b', 'fwd'], [[0, 1, 0], '#27ae60', 'up'], [[0, 0, 1], '#2f6fc0', 'right']]) {
+        const [X, Y] = T(v);
+        ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(...o); ctx.lineTo(o[0] + X * L, o[1] - Y * L); ctx.stroke();
+        ctx.font = '10px system-ui'; ctx.fillText(lab, o[0] + X * L * 1.25 - 6, o[1] - Y * L * 1.25 + 3);
+      }
+      ctx.lineWidth = 1;
+    }
+  }
+}
+const MODEL = [
+  ['yaw', 'Heading', -180, 180, 1, '°'], ['elev', 'Camera height', -90, 90, 1, '°'], ['roll', 'Bank', -90, 90, 1, '°'],
+  ['wrist', 'Wrist', -1, 1, .01], ['tip', 'Tip', -1, 1, .01], ['fold', 'Fold', 0, 1, .01], ['beat', 'Beat speed', .02, 1, .01, '×'],
+];
+const VIEWS = { Side: [90, 0, 0], Front: [180, 0, 0], Back: [0, 0, 0], Top: [90, 90, 0], Bottom: [90, -90, 0], '¾': [60, 20, 0] };
+// The shear (screen up = y − depth × pitch) is close to a camera this far below the bird.
+VIEWS.App = [90, -Math.round(Math.atan(DEFAULTS.shared.pitch) * 180 / Math.PI), 0];
+const POSES = { Up: [1, .95, 0], Level: [0, .05, 0], Down: [-1, -.95, 0], Glide: [.45, -.25, 0], Folded: [0, 0, 1] };
+let modelSliders = [];
+const refreshModelCtls = () => modelSliders.forEach(el => el.refresh());
+
+// ---- One strip: a canvas and a bird that crosses it, then starts over ----
+class Strip {
+  constructor(kind) {
+    this.kind = kind; this.loops = 0;
+    this.el = document.createElement('div'); this.el.className = 'strip';
+    this.canvas = document.createElement('canvas'); this.ctx = this.canvas.getContext('2d');
+    const name = document.createElement('div'); name.className = 'name'; name.textContent = kind;
+    this.el.append(this.canvas, name);
+    document.getElementById('sky').append(this.el);
+    new ResizeObserver(() => this.resize()).observe(this.canvas);
+    this.poses = buildPoseLibrary(kind);
+    this.resize(); this.restart();
+  }
+  resize() {
+    const dpr = devicePixelRatio || 1, h = STRIP_H;
+    this.canvas.style.height = h + 'px';
+    this.W = this.canvas.clientWidth || innerWidth; this.H = h;
+    this.canvas.width = Math.round(this.W * dpr); this.canvas.height = Math.round(h * dpr);
+  }
+  // A fresh flight. With "vary" off every loop replays the same bird, so a change is all you see change.
+  restart() {
+    const seed = S.shared.vary ? Math.random() * 2 ** 32 >>> 0 : this.kind === 'glider' ? 1301 : 2602;
+    this.rng = mulberry32(seed);
+    const d = S.shared.dir;
+    this.dir = d === 'right' ? 1 : d === 'left' ? -1 : this.loops % 2 ? -1 : 1;
+    this.sample(true);
+    this.trail = [];
+  }
+  rnd(a, b) { return a + this.rng() * (b - a); }
+  at(base, t) { const p = S[this.kind]; return p[base + 'Min'] + t * (p[base + 'Max'] - p[base + 'Min']); }
+  // 0..1: where this flight falls in the speed range (drawn, or where a pinned speed sits in it).
+  pace() {
+    const t = this.rng(), p = S[this.kind], pin = PINS[this.kind].speed, w = p.speedMax - p.speedMin;
+    return pin == null ? t : w ? clamp((pin - p.speedMin) / w, 0, 1) : .5;
+  }
+  // A value from a species range (base 'span' -> spanMin..spanMax), or its pin. Draws either way, so pinning one
+  // range doesn't change what the others pick.
+  pick(base) {
+    const p = S[this.kind], a = p[base + 'Min'], c = p[base + 'Max'];
+    const v = this.rnd(Math.min(a, c), Math.max(a, c)), pin = PINS[this.kind][base];
+    return pin ?? v;
+  }
+  // Size, speed and depth are drawn per flight, as in spawnBirds(). fresh: also place it at the start.
+  sample(fresh) {
+    const p = S[this.kind], sc = S.shared.scale, r = (a, b) => this.rnd(Math.min(a, b), Math.max(a, b));
+    const depth = this.pick('depth'), yaw = S.shared.yaw * Math.PI / 180;
+    this.yaw = yaw; this.depth = depth; this.sc = sc;
+    // Beats/s sits at the same point of its range as the speed (as in spawnBirds). A pinned speed sets that point too.
+    const pace = this.pace();
+    this.v = (PINS[this.kind].speed ?? this.at('speed', pace)) * sc * (.7 + .3 * depth);
+    this.margin = 60 * sc + 20;
+    this.zv = S.shared.perspective ? Math.cos(yaw) * this.v / (this.W * S.shared.focal) : 0;
+    const span = this.pick('span') * sc * (.55 + .45 * depth); this.rng();   // the app's old per-bird beats draw
+    const freq = PINS[this.kind].freq ?? this.at('freq', pace);
+    if (fresh) {
+      // The crossing, exactly: distance changes at a steady zv while x moves at u / z, so over a crossing of length
+      // L the distance multiplies by R = exp(L zv / u). Centre it on 1 (geometrically) and keep it no nearer than
+      // BIRD_NEAR, so the bird never meets that limit mid-crossing (where its growth and its rise would stall).
+      const L = this.W + 2 * this.margin, R = Math.exp(L * this.zv / (this.v * Math.sin(yaw)));
+      let z = 1 / Math.sqrt(R), zEnd = z * R;
+      const lift = Math.max(1, S.shared.near / Math.min(z, zEnd)); z *= lift; zEnd *= lift;
+      this.z = S.shared.perspective ? z : 1;
+      // Path perspective: seen from below, a bird at a fixed height sits Hd / z above the horizon (Hd: how far above
+      // it the bird is at distance 1), so it sinks toward the horizon as it recedes and rises as it comes closer.
+      // Centre the whole path in the strip.
+      const Hd = S.shared.horizon * sc, drift = (zz) => S.shared.pathPersp ? Hd * (1 - 1 / zz) : 0;
+      this.Hd = Hd;
+      this.yMid = this.H / 2 - (drift(this.z) + drift(S.shared.perspective ? zEnd : 1)) / 2;
+      this.x = this.dir > 0 ? -this.margin : this.W + this.margin;
+      this.b = { span, depth, freq, phase: this.rnd(0, 6.3), amp: 1, fold: 0, flapping: false, until: 0,
+        nextRest: this.pick('rest') * this.rnd(.3, 1), bob: 0, vy: 0, acc: 0, wob: this.rnd(0, 6.3) };
+    } else {
+      Object.assign(this.b, { span, depth, freq });
+      if (!S.shared.perspective) this.z = 1;
+    }
+  }
+  step(dt) {
+    const p = S[this.kind], b = this.b, sparrow = this.kind === 'sparrow';
+    const ease = (rate) => 1 - Math.exp(-dt * rate), r = (a, c) => this.rnd(Math.min(a, c), Math.max(a, c));
+    this.z = Math.max(S.shared.near, this.z + this.zv * dt);
+    const k = 1 / this.z, vx = this.v * Math.sin(this.yaw) * k;
+    this.x += this.dir * vx * dt;
+    b.until -= dt;
+    if (b.until <= 0) {
+      b.flapping = !b.flapping;
+      if (b.flapping) {
+        b.until = this.pick('flap'); b.nextRest = this.pick('rest');
+        if (sparrow) {
+          const g = p.gravity * b.span, tf = b.until, tr = b.nextRest;
+          const c = clamp((b.bob + (b.vy - g * tr / 2) * tf / 2) / (tf / 2 + tr), -g * tr, g * tr);
+          b.acc = (-g * tr / 2 - c - b.vy) / tf;
+        }
+      } else b.until = b.nextRest;
+    }
+    let wrist, tip;
+    if (sparrow) {
+      b.amp += ((b.flapping ? 1 : 0) - b.amp) * ease(p.ampEase);
+      b.fold += ((b.flapping ? 0 : 1) - b.fold) * ease(b.flapping ? p.unfoldEase : p.foldEase);
+      b.phase += 2 * Math.PI * b.freq * dt * b.amp;
+      b.vy += (b.flapping ? b.acc : p.gravity * b.span) * dt;
+      b.bob += b.vy * dt;
+      wrist = b.amp * Math.cos(b.phase); tip = b.amp * Math.cos(b.phase - p.tipLag);
+    } else {
+      b.amp += ((b.flapping ? 1 : 0) - b.amp) * ease(p.ampEase);
+      b.phase += 2 * Math.PI * b.freq * dt * (.35 + .65 * b.amp);
+      b.vy = b.flapping ? -p.lift : p.sink;
+      b.bob = clamp(b.bob + b.vy * dt, -p.bobMax, p.bobMax);
+      wrist = b.amp * Math.cos(b.phase) + (1 - b.amp) * p.glideWrist;
+      tip = b.amp * Math.cos(b.phase - p.tipLag) + (1 - b.amp) * p.glideTip;
+    }
+    b.wob += dt * .8;
+    // The nose follows the hop (birdHopRise in the app: 1 just after the kick, -1 just before the next), eased.
+    const u = ((b.phase / (2 * Math.PI)) % 1 + 1) % 1;
+    b.nose = (b.nose || 0) + ((1 - 2 * u) * b.amp - (b.nose || 0)) * ease(25);
+    const tilt = clamp(this.dir * Math.atan2(b.vy, vx / k) * p.tiltGain, -p.tiltMax, p.tiltMax) - this.dir * p.beatPitch * b.nose * Math.sin(this.yaw);
+    const px = this.x + Math.sin(b.wob * 1.3) * 8 * this.sc * p.wobble * k;
+    const hop = (2 / 3 - 4 * u * (1 - u)) * p.hop * b.span * b.amp;   // birdHop in the app
+    const py = this.yMid + (S.shared.pathPersp ? this.Hd * (1 - k) : 0) + (b.bob + hop + Math.sin(b.wob) * 6 * this.sc * p.wobble) * k;
+    this.pose = { px, py, k, wrist, tip, fold: b.fold, tilt };
+    if (S.shared.trail) { this.trail.push([px, py, b.flapping]); if (this.trail.length > 600) this.trail.shift(); }
+    if (this.dir > 0 ? this.x > this.W + this.margin : this.x < -this.margin) { this.loops++; this.restart(); }
+  }
+  draw() {
+    const ctx = this.ctx, dpr = devicePixelRatio || 1, b = this.b, q = this.pose;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, this.W, this.H);
+    if (!q) return;
+    const hy = this.yMid + this.Hd;   // the horizon, when it's inside the strip
+    if (S.shared.pathPersp && hy < this.H) {
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(0, hy); ctx.lineTo(this.W, hy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '11px system-ui'; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('horizon', this.W - 52, hy - 4);
+    }
+    if (S.shared.trail) {
+      for (const [x, y, fl] of this.trail) { ctx.fillStyle = fl ? 'rgba(255,190,110,.55)' : 'rgba(150,220,255,.55)'; ctx.fillRect(x - 1, y - 1, 2, 2); }
+    }
+    // Depth sets blur and alpha, as in birdTick.
+    const d = clamp(b.depth * Math.sqrt(q.k), .3, 1.2), alpha = clamp(.5 + .4 * d, .45, .92);
+    const blur = Math.round(clamp(.35 + (1 - d) * .9, .25, 1.2) / .5) * .5;
+    let [w, t, f] = [q.wrist, q.tip, q.fold], yaw = this.yaw;
+    if (S.shared.snap) {   // what the app actually shows: the nearest pose in the library, the nearest yaw bucket
+      [w, t, f] = nearestPose(this.poses, w, t, f);
+      const yb = Math.round(clamp((yaw - SPRITE_YAW0) / (SPRITE_YAW1 - SPRITE_YAW0), 0, 1) * (SPRITE_YAWS - 1));
+      yaw = SPRITE_YAW0 + (SPRITE_YAW1 - SPRITE_YAW0) * yb / (SPRITE_YAWS - 1);
+    }
+    ctx.save();
+    ctx.translate(q.px, q.py); ctx.rotate(q.tilt); ctx.scale(this.dir, 1);
+    ctx.filter = blur > 0 ? `blur(${blur}px)` : 'none';
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = `rgb(${BIRD_INK.join(',')})`;
+    paintBird(ctx, b.span * q.k, shapeOf(this.kind), w, t, f, yaw, S.shared.pitch);
+    ctx.restore();
+    ctx.font = '11px ui-monospace, Consolas, monospace'; ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 3;
+    const state = b.flapping ? 'flapping' : this.kind === 'sparrow' ? 'bounding' : 'gliding';
+    ctx.fillText(`${state} ${Math.max(0, b.until).toFixed(2)}s · span ${(b.span * q.k).toFixed(0)}px · ${b.freq.toFixed(1)}/s · amp ${b.amp.toFixed(2)} · fold ${b.fold.toFixed(2)} · loop ${this.loops + 1}${Object.keys(PINS[this.kind]).length ? ' · pinned: ' + Object.keys(PINS[this.kind]).join(', ') : ''}`, 10, this.H - 8);
+    ctx.shadowBlur = 0;
+  }
+}
+
+// ---- Controls ----
+const SAMPLED = /Min$|Max$/;
+const strips = {};
+function slider(obj, defs, [key, label, min, max, step, unit], onChange) {
+  const el = document.createElement('label'); el.className = 's';
+  el.title = 'Double-click the name to reset';
+  el.innerHTML = `<span>${label} ${unit ? `<span class="u">${unit}</span>` : ''}</span><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
+  const input = el.querySelector('input'), out = el.querySelector('output');
+  const show = () => {
+    input.value = obj[key];
+    out.textContent = +(+obj[key]).toFixed(3);
+    el.classList.toggle('changed', obj[key] !== defs[key]);
+  };
+  input.addEventListener('input', () => { obj[key] = +input.value; show(); save(); onChange(key); });
+  el.querySelector('span').addEventListener('dblclick', () => { obj[key] = defs[key]; show(); save(); onChange(key); });
+  show(); el.refresh = show;
+  return el;
+}
+function buildControls() {
+  const root = document.getElementById('controls');
+  root.innerHTML = '';
+  for (const kind of KINDS) {
+    const col = document.createElement('div'); col.className = 'col';
+    col.innerHTML = `<div class="head"><h2>${kind}</h2><button class="exp">Export changes</button><button class="sec">Reset</button></div>`;
+    col.querySelector('.exp').onclick = () => document.getElementById('export').click();
+    col.querySelector('.sec').onclick = () => { S[kind] = { ...DEFAULTS[kind] }; save(); PINS[kind] = {}; savePins(); buildControls(); strips[kind].poses = buildPoseLibrary(kind); strips[kind].restart(); };
+    // Shape presets: the app's shape, or a draft from the reference photos.
+    const pr = document.createElement('div'); pr.className = 'btns'; pr.style.marginTop = '8px'; pr.textContent = 'Shape ';
+    const appShape = Object.fromEntries(SHAPE_KEYS.filter(k => k in DEFAULTS[kind]).map(k => [k, DEFAULTS[kind][k]]));
+    for (const [name, shape] of [['App', appShape], ...Object.entries(DRAFTS[kind])]) {
+      const b = document.createElement('button'); b.className = 'sec'; b.textContent = name;
+      if (Object.keys(shape).every(k => JSON.stringify(S[kind][k]) === JSON.stringify(shape[k]))) b.style.outline = '2px solid #d8a46a';
+      b.onclick = () => { Object.assign(S[kind], structuredClone(shape)); save(); strips[kind].poses = buildPoseLibrary(kind); buildControls(); };
+      pr.append(b);
+    }
+    col.append(pr);
+    for (const [title, items] of groups(kind)) {
+      const h = document.createElement('h3'); h.textContent = title; col.append(h);
+      const onChange = (key) => {
+        const s = strips[kind];
+        if (key === 'tipLag' || key === 'glideWrist' || key === 'glideTip') s.poses = buildPoseLibrary(kind);
+        if (SAMPLED.test(key) || /^(span|depth|speed|freq)$/.test(key)) s.sample(false);
+      };
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i], next = items[i + 1], base = it[0].replace(/Min$/, '');
+        if (!(it[0].endsWith('Min') && next && next[0] === base + 'Max')) { col.append(slider(S[kind], DEFAULTS[kind], it, onChange)); continue; }
+        // A min/max pair: a Pin box swaps the two sliders for one value used for both.
+        i++;
+        const pinned = PINS[kind][base] != null, name = it[1].replace(/ min$/, '');
+        const pin = document.createElement('label'); pin.className = 'ctl'; pin.style.cssText = 'font-size:12px;color:#b99773;margin-top:4px';
+        const c = document.createElement('input'); c.type = 'checkbox'; c.checked = pinned;
+        c.onchange = () => {
+          if (c.checked) PINS[kind][base] = +((S[kind][it[0]] + S[kind][next[0]]) / 2).toFixed(3); else delete PINS[kind][base];
+          savePins(); onChange(base); buildControls();
+        };
+        pin.append(c, ` Pin ${name.toLowerCase()} to one value`);
+        col.append(pin);
+        if (pinned) {
+          const el = slider(PINS[kind], { [base]: PINS[kind][base] }, [base, name + ' (pinned)', it[2], it[3], it[4], it[5]], (k) => { savePins(); onChange(k); });
+          el.classList.add('changed'); col.append(el);
+        } else col.append(slider(S[kind], DEFAULTS[kind], it, onChange), slider(S[kind], DEFAULTS[kind], next, onChange));
+      }
+    }
+    // Head: the app's sphere, a smaller sphere sunk into the body, or no sphere and a body that swells at the front.
+    const hd = document.createElement('div'); hd.className = 'btns'; hd.style.marginTop = '6px'; hd.textContent = 'Head ';
+    const sunk = { headStyle: 'sphere', headX: +(S[kind].body * .7).toFixed(3), headR: +(S[kind].girth * .85).toFixed(3), headY: 0 };   // on the body's centreline
+    const heads = [['Sphere', { headStyle: 'sphere', headX: DEFAULTS[kind].headX, headR: DEFAULTS[kind].headR, headY: DEFAULTS[kind].headY }], ['Sunk sphere', sunk], ['Body bulge', { headStyle: 'bulge' }]];
+    heads.push(['Side outline', { headStyle: 'profile', profile: PROFILES[kind] }]);
+    for (const [name, v] of heads) {
+      const b = document.createElement('button'); b.className = 'sec'; b.textContent = name;
+      if (Object.keys(v).every(k => JSON.stringify(S[kind][k]) === JSON.stringify(v[k]))) b.style.outline = '2px solid #d8a46a';
+      b.onclick = () => { Object.assign(S[kind], v); save(); buildControls(); };
+      hd.append(b);
+    }
+    col.append(hd);
+    // The wing outline, editable as [x, u] pairs (the numbers on the Model view's right wing are the indices).
+    const h = document.createElement('h3'); h.textContent = 'Wing outline [x forward, u along span]';
+    const ta = document.createElement('textarea'); ta.className = 'wing'; ta.spellcheck = false;
+    const fmt = (w) => '[' + w.map(([x, u]) => `[${x}, ${u}]`).join(', ') + ']';
+    ta.value = fmt(S[kind].wing);
+    ta.addEventListener('input', () => {
+      let w = null;
+      try { w = JSON.parse(ta.value); } catch {}
+      const ok = Array.isArray(w) && w.length >= 3 && w.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite));
+      ta.classList.toggle('bad', !ok);
+      if (ok) { S[kind].wing = w; save(); }
+    });
+    const hint = document.createElement('p'); hint.className = 'hint';
+    hint.textContent = 'Leading edge from the root out to the tip, then the trailing edge back. u: 0 at the root, 1 at the tip; x: + toward the head. A repeated point makes a sharp corner.';
+    col.append(h, ta, hint);
+    root.append(col);
+  }
+  const help = document.createElement('div'); help.className = 'col';
+  help.innerHTML = `<h2>Notes</h2>
+    <p class="hint"><b>Export changes</b> (top bar, or next to each bird's name) lists every value that differs from the app, ready to copy. Changed values are highlighted; double-click a name to reset it.</p>
+    <p class="hint">Sizes and speeds are building pixels at full size, as in <code>SPECIES</code>; Scale stands in for the building's scale (1 = a 1440 px wide window).</p>
+    <p class="hint">Trail: orange while flapping, blue while gliding or bounding. "Snap to sprite poses" shows what the app draws: the nearest of its cached poses and one of 10 headings. Turn it off to see the raw model.</p>
+    <p class="hint">With "Vary each loop" off, every loop replays the same bird, so only your change changes. Ranges are sampled per flight; dragging one re-samples the bird in place.</p>
+    <p class="hint">Not modelled here: flocks, vertical drift (climb) and scroll parallax.</p>`;
+  root.append(help);
+
+  const sc = document.getElementById('sharedCtls'); sc.innerHTML = '';
+  for (const it of SHARED) {
+    const el = slider(S.shared, DEFAULTS.shared, it, (key) => {
+      for (const k of KINDS) {
+        if (key === 'scale' || key === 'horizon' || key === 'focal' || key === 'near') { strips[k].resize(); strips[k].restart(); }
+        if (key === 'yaw') strips[k].sample(false), strips[k].yaw = S.shared.yaw * Math.PI / 180;
+      }
+    });
+    el.style.gridTemplateColumns = 'auto 110px 40px'; el.style.margin = 0;
+    sc.append(el);
+  }
+  const sel = (key, opts, label) => {
+    const l = document.createElement('label'); l.className = 'ctl'; l.textContent = label + ' ';
+    const s = document.createElement('select');
+    for (const [v, t] of opts) s.add(new Option(t, v));
+    s.value = S.shared[key];
+    s.onchange = () => { S.shared[key] = s.value; save(); applyBg(); KINDS.forEach(k => strips[k].restart()); };
+    l.append(s); sc.append(l);
+  };
+  const box = (key, label) => {
+    const l = document.createElement('label'); l.className = 'ctl';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = S.shared[key];
+    c.onchange = () => { S.shared[key] = c.checked; save(); if (key === 'perspective' || key === 'vary' || key === 'pathPersp') KINDS.forEach(k => strips[k].restart()); if (key === 'trail') KINDS.forEach(k => strips[k].trail = []); };
+    l.append(c, label); sc.append(l);
+  };
+  sel('dir', [['right', '→'], ['left', '←'], ['alt', '⇄']], 'Direction');
+  sel('bg', [['backdrop', 'City backdrop'], ['plain', 'Plain sky'], ['dark', 'Dark']], 'Behind');
+  box('snap', 'Snap to sprite poses'); box('perspective', 'Perspective'); box('pathPersp', 'Path perspective'); box('trail', 'Trail'); box('vary', 'Vary each loop');
+
+  // Model view controls.
+  const mc = document.getElementById('modelCtls'); mc.innerHTML = ''; modelSliders = [];
+  const btns = (label, table, apply) => {
+    const g = document.createElement('span'); g.className = 'btns'; g.textContent = label + ' ';
+    for (const name in table) { const b = document.createElement('button'); b.className = 'sec'; b.textContent = name; b.onclick = () => { apply(table[name]); save(); refreshModelCtls(); }; g.append(b); }
+    mc.append(g);
+  };
+  btns('View', VIEWS, ([y, e, r]) => Object.assign(S.model, { yaw: y, elev: e, roll: r }));
+  btns('Pose', POSES, ([w, t, f]) => Object.assign(S.model, { wrist: w, tip: t, fold: f, flap: false }) && (flapBox.checked = false));
+  for (const it of MODEL) {
+    const el = slider(S.model, DEFAULTS.model, it, () => {});
+    el.style.gridTemplateColumns = 'auto 100px 40px'; el.style.margin = 0;
+    modelSliders.push(el); mc.append(el);
+  }
+  const mbox = (key, label) => {
+    const l = document.createElement('label'); l.className = 'ctl';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = S.model[key];
+    c.onchange = () => { S.model[key] = c.checked; save(); };
+    l.append(c, label); mc.append(l); return c;
+  };
+  const flapBox = mbox('flap', 'Flap');
+  const l = document.createElement('label'); l.className = 'ctl'; l.textContent = 'Draw ';
+  const s = document.createElement('select');
+  for (const [v, t] of [['parts', 'Parts'], ['silhouette', 'Silhouette']]) s.add(new Option(t, v));
+  s.value = S.model.style; s.onchange = () => { S.model.style = s.value; save(); };
+  l.append(s); mc.append(l);
+  mbox('points', 'Points'); mbox('axes', 'Axes'); mbox('appProj', "App's projection");
+}
+function setView(v) {
+  S.shared.view = v; save();
+  document.body.classList.toggle('model', v === 'model');
+  document.getElementById('tabFlight').classList.toggle('on', v !== 'model');
+  document.getElementById('tabModel').classList.toggle('on', v === 'model');
+  if (v !== 'model') for (const k of KINDS) strips[k].resize();
+}
+function applyBg() { for (const k of KINDS) strips[k].el.className = 'strip ' + (S.shared.bg === 'dark' ? '' : S.shared.bg); }
+
+// ---- Export changes: SPECIES lines to paste, plus where the other constants live ----
+function exportText() {
+  const n = v => +(+v).toFixed(3), lines = [];
+  lines.push('// SPECIES in index.html (wing outlines unchanged):');
+  for (const kind of KINDS) {
+    const p = S[kind];
+    lines.push(`  ${kind}: {`,
+      `    span: [${n(p.spanMin)}, ${n(p.spanMax)}], depth: [${n(p.depthMin)}, ${n(p.depthMax)}], speed: [${n(p.speedMin)}, ${n(p.speedMax)}], freq: [${n(p.freqMin)}, ${n(p.freqMax)}], flap: [${n(p.flapMin)}, ${n(p.flapMax)}], rest: [${n(p.restMin)}, ${n(p.restMax)}],`,
+      `    wrist: ${n(p.wrist)}, body: ${n(p.body)}, girth: ${n(p.girth)}, head: [${n(p.headX)}, ${n(p.headR)}], tail: [${n(p.tailRoot)}, ${n(p.tailEnd)}, ${n(p.tailW)}, ${n(p.tailFork)}],`,
+      sameWing(kind) ? `    wing: ...` : `    wing: ${JSON.stringify(p.wing).replace(/,/g, ', ')},`, `  },`);
+  }
+  const other = [];
+  for (const kind of KINDS) for (const key in WHERE) {
+    if (key in S[kind] && S[kind][key] !== DEFAULTS[kind][key]) other.push(`${kind} ${key}: ${DEFAULTS[kind][key]} → ${n(S[kind][key])}   (${WHERE[key]})`);
+  }
+  for (const key of ['pitch', 'focal', 'near']) if (S.shared[key] !== DEFAULTS.shared[key]) other.push(`${key}: ${DEFAULTS.shared[key]} → ${n(S.shared[key])}   (${WHERE[key]})`);
+  const changedSpecies = KINDS.some(k => !sameWing(k) || Object.keys(DEFAULTS[k]).some(key => !(key in WHERE) && key !== 'wing' && JSON.stringify(S[k][key]) !== JSON.stringify(DEFAULTS[k][key])));
+  if (!changedSpecies) lines.unshift('// (no SPECIES values changed)');
+  lines.push('', other.length ? '// Other constants:' : '// No other constants changed.', ...other);
+  return lines.join('\n');
+}
+
+// ---- Loop ----
+for (const k of KINDS) strips[k] = new Strip(k);
+const models = Object.fromEntries(KINDS.map(k => [k, new ModelView(k)]));
+buildControls(); applyBg(); setView(S.shared.view);
+document.getElementById('tabFlight').onclick = () => setView('flight');
+document.getElementById('tabModel').onclick = () => setView('model');
+let paused = false, last = performance.now(), stepOnce = false;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000) * S.shared.slow; last = now;
+  if (S.shared.view === 'model') for (const k of KINDS) models[k].draw(dt / S.shared.slow);
+  else for (const k of KINDS) {
+    if (!paused || stepOnce) strips[k].step(stepOnce ? S.shared.slow / 60 : dt);
+    strips[k].draw();
+  }
+  stepOnce = false;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const pauseBtn = document.getElementById('pause');
+pauseBtn.onclick = () => { paused = !paused; pauseBtn.textContent = paused ? 'Play' : 'Pause'; };
+document.getElementById('step').onclick = () => { if (!paused) pauseBtn.click(); stepOnce = true; };
+document.getElementById('restart').onclick = () => KINDS.forEach(k => { strips[k].loops = 0; strips[k].restart(); });
+document.getElementById('resetAll').onclick = () => {
+  const view = S.shared.view;   // stay on the current tab
+  S = Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, { ...DEFAULTS[k] }])); S.shared.view = view; save();
+  PINS = { glider: {}, sparrow: {} }; savePins();
+  buildControls(); applyBg();
+  KINDS.forEach(k => { strips[k].poses = buildPoseLibrary(k); strips[k].resize(); strips[k].restart(); });
+};
+const dlg = document.getElementById('out');
+document.getElementById('export').onclick = () => { document.getElementById('outText').value = exportText(); dlg.showModal(); };
+document.getElementById('close').onclick = () => dlg.close();
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(document.getElementById('outText').value);
+addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); pauseBtn.click(); } });
+</script>
+</body>
+</html>

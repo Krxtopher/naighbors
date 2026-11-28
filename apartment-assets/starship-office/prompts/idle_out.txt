@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 5.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy Star Trek home office in a cutaway diorama, no camera movement. The small robot with a receding silver hairline, silver headphone discs and a red and black Starfleet uniform begins standing in front of the food replicator alcove, holding the saucer and the steaming floral teacup, as established by Picture 1. He turns to the replicator and sets the saucer with the teacup back down on its glowing pad, exactly as shown in Picture 2. He then walks to the left across the wood floor to the desk, turns, and sits in the grey chair with his feet on the floor, resting his hands on the keyboard and beginning to type. Toward the end, the robot settles into the exact seated typing pose, lighting and composition established by Picture 2. The character's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The gentle clink of china as the cup is set down. Soft footsteps cross the floor, the chair creaks as the robot sits, and light keyboard clicks begin over a faint electronic hum and quiet room tone.
+
+non_diegetic_music: N/A

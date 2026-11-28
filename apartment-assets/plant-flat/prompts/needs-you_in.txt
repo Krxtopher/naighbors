@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy plant-filled apartment, no camera movement. The small white robot in the green leaf sweater begins in the seated typing pose established by <Picture 1>, hands on the keyboard. It stops typing, lifts its hands, and stands up from the green chair. It steps to the right onto the open wooden floor just right of the green rug, in front of the wooden cabinet, and turns to face the camera. It stands upright and still, with its feet together and its hands clasped together in front of its body, looking straight at the camera in a respectful, hopeful posture. The robot arrives at this pose about halfway through the shot, then holds it perfectly steady for the rest of the shot, hands staying clasped, while it breathes slowly, blinks once, and its head shifts very slightly. The lighting stays exactly the same throughout. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The keyboard clicks stop and the chair rolls back as the robot stands. Soft footsteps cross the wooden floor and stop, over quiet room tone.
+
+non_diegetic_music: N/A

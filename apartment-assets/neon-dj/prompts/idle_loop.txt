@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a dark neon DJ den in a cutaway diorama, no camera movement. The small white robot with glowing cyan eyes and big headphones begins standing on the round black rug in front of the door, in the stiff upright pose established by Picture 1. It performs the classic robot dance, in jerky stop-motion style with sharp mechanical movements: its head snaps to the left and pauses, then snaps to the right and pauses, its upper arm lifts and its forearm bends sharply at a right angle, then the other arm does the same, its elbows pump in rigid steps, and its body twists stiffly from side to side in small abrupt ticks. Its feet stay planted in place on the rug. By the end of the shot the robot has stopped the routine and is back in the exact stiff upright pose, head position and composition established by Picture 2. The purple and blue neon lighting stays exactly the same throughout. Everything else in the room stays still.
+
+overall_soundscape: Soft mechanical servo whirs and ticks as the robot jerks into each pose, over a faint electronic hum and quiet room tone.
+
+non_diegetic_music: N/A

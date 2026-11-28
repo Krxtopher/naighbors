@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a warm lamp-lit loft in a cutaway diorama, no camera movement. The small white robot lies slumped and fast asleep in the olive-green bean bag chair in the pose established by Picture 1, its eyes closed in peaceful arcs, its head resting back and its arms loose. It sleeps deeply: its chest rises slowly and falls slowly in one long, even breath, and its head sinks a tiny bit deeper into the bean bag and lifts back, while the bean bag softly compresses and relaxes with the breath. Its eyes stay closed the whole time and its limbs stay where they are. By the end of the shot the robot is back in the exact pose, head position and composition established by Picture 2. The warm lighting stays exactly the same throughout. Everything else in the room stays still.
+
+overall_soundscape: Slow, soft, steady breathing and the faint rustle of the bean bag settling, over quiet room tone.
+
+non_diegetic_music: N/A

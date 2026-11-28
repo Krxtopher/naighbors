@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "naighbors",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server.js"],
+      "port": 4747
+    },
+    {
+      "name": "naighbors-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server.js"],
+      "env": { "NAIGHBORS_PORT": "4748" },
+      "port": 4748
+    }
+  ]
+}

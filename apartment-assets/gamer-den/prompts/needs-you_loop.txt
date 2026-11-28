@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 5.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy lamp-lit gamer's den, no camera movement. The small, slightly pudgy white robot in the black gaming headset stands on the floor in front of the teal sofa, facing the viewer, in the pose established by Picture 1, his arms hanging at his sides and the black game controller lying still on the rug at his feet, where he threw it. He is sulking after a tantrum, staring at the viewer. He takes two big, heavy, melodramatic breaths, evenly paced: on each breath his shoulders heave up and his chest swells, then on the exhale his shoulders sag, his body droops forward a little and his head tips over to one side in a dejected look, then he straightens back to the starting pose. His glowing eyes blink slowly once. His feet stay planted and the controller stays where it is on the rug. By the end of the shot he is back in the exact pose, head position and composition established by Picture 2. The lighting stays exactly the same throughout. Everything else in the room stays still.
+
+overall_soundscape: Two heavy, huffing electronic breaths, each a slow mechanical inhale and a long, deflating sigh, over quiet room tone and a faint electronic hum from the TV.
+
+non_diegetic_music: N/A

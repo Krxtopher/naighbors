@@ -1,0 +1,107 @@
+{
+  "id": "cozy-loft",
+  "attentionVariant": "wave",
+  "head": "keyframes/head.png",
+  "banner": {
+    "hi": "#7f93e0",
+    "lo": "#3b4496"
+  },
+  "poses": {
+    "dark": "keyframes/k_dark.png",
+    "working": "keyframes/k_working.webp",
+    "attention": "keyframes/k_attention.png",
+    "idle": "keyframes/k_idle.png"
+  },
+  "clips": {
+    "away_loop": {
+      "file": "away_loop.mp4",
+      "from": "dark",
+      "to": "dark",
+      "loop": true,
+      "secs": 4
+    },
+    "working_in": {
+      "file": "working_in.mp4",
+      "from": "dark",
+      "to": "working",
+      "loop": false,
+      "secs": 8
+    },
+    "working_loop": {
+      "file": "working_loop.mp4",
+      "from": "working",
+      "to": "working",
+      "loop": true,
+      "secs": 4.46
+    },
+    "needs-you_in": {
+      "file": "needs-you_in.mp4",
+      "from": "working",
+      "to": "attention",
+      "loop": false,
+      "secs": 3
+    },
+    "needs-you_loop": {
+      "file": "needs-you_loop.mp4",
+      "from": "attention",
+      "to": "attention",
+      "loop": true,
+      "secs": 4
+    },
+    "needs-you_out": {
+      "file": "needs-you_out.mp4",
+      "from": "attention",
+      "to": "working",
+      "loop": false,
+      "secs": 3
+    },
+    "working_out": {
+      "file": "working_out.mp4",
+      "from": "working",
+      "to": "dark",
+      "loop": false,
+      "secs": 8
+    },
+    "idle_in": {
+      "file": "idle_in.mp4",
+      "from": "working",
+      "to": "idle",
+      "loop": false,
+      "secs": 5
+    },
+    "idle_loop": {
+      "file": "idle_loop.mp4",
+      "from": "idle",
+      "to": "idle",
+      "loop": true,
+      "secs": 4
+    },
+    "idle_out": {
+      "file": "idle_out.mp4",
+      "from": "idle",
+      "to": "working",
+      "loop": false,
+      "secs": 5
+    }
+  },
+  "states": {
+    "away": {
+      "pose": "dark",
+      "loop": "away_loop"
+    },
+    "working": {
+      "pose": "working",
+      "loop": "working_loop"
+    },
+    "needs-you": {
+      "pose": "attention",
+      "loop": "needs-you_loop"
+    },
+    "idle": {
+      "pose": "idle",
+      "loop": "idle_loop"
+    }
+  },
+  "idleVariant": "nap",
+  "idleSummary": "She flops into the bean bag chair and takes a nap."
+}

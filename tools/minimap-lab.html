@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimap tint lab</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #1b1411; color: #f3e3cf; font: 14px system-ui, sans-serif; display: flex; min-height: 100vh; }
+  #panel { width: 320px; flex: none; box-sizing: border-box; padding: 16px; background: #120c09; border-right: 1px solid rgba(255,220,180,.2);
+    overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #d8a46a; margin: 18px 0 6px; }
+  label { display: grid; grid-template-columns: 90px 1fr 46px; align-items: center; gap: 8px; margin: 6px 0; }
+  label.wide { grid-template-columns: 90px 1fr; }
+  label output { text-align: right; font: 12px ui-monospace, Consolas, monospace; color: #cbb89f; }
+  input[type=range] { width: 100%; }
+  select, input[type=color] { width: 100%; background: #2a1d16; color: inherit; border: 1px solid rgba(255,220,180,.25); border-radius: 6px; padding: 4px; }
+  input[type=color] { height: 30px; padding: 2px; }
+  button { background: #d8a46a; color: #2a1a0e; border: 0; border-radius: 6px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+  button.sec { background: rgba(255,220,180,.14); color: #f3e3cf; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  textarea { width: 100%; height: 190px; box-sizing: border-box; background: #0c0806; color: #e8d6bd; border: 1px solid rgba(255,220,180,.2);
+    border-radius: 6px; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 8px; }
+
+  #main { flex: 1; padding: 20px 24px; min-width: 0; }
+  #main h2:first-child { margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, max-content); gap: 14px 18px; align-items: start; }
+  .cap { font-size: 12px; color: #cbb89f; margin-bottom: 4px; }
+
+  /* The thing being tuned. Same structure the real minimap cell will use. */
+  .cell { position: relative; isolation: isolate; width: var(--w); aspect-ratio: 1520 / 656; overflow: hidden; border-radius: 6px;
+    border: 2px solid rgba(0,0,0,.45); background: #000; box-sizing: content-box; }
+  .cell img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--basefilter); }
+  .cell .tint { position: absolute; inset: 0; background: var(--tint); mix-blend-mode: var(--blend); opacity: var(--op); pointer-events: none; }
+
+  #strip { display: flex; flex-direction: column; gap: 4px; padding: 8px; width: max-content; background: rgba(20,14,11,.72);
+    border: 1px solid rgba(255,220,180,.25); border-radius: 14px; }
+  #strip .cell { --w: 132px; }
+  .bg { background: #3a2a40; padding: 18px; border-radius: 10px; width: max-content; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Minimap tint lab</h1>
+
+  <h2>Tint overlay</h2>
+  <label class="wide">Blend mode <select id="blend"></select></label>
+  <label class="wide">Colour source <select id="src">
+    <option value="gradient">Banner gradient (hi → lo)</option>
+    <option value="flat-hi">Banner colour, flat (hi)</option>
+    <option value="flat-lo">Banner colour, flat (lo)</option>
+    <option value="flat-mid">Banner colour, flat (mid)</option>
+    <option value="custom">Custom colour (all rooms)</option>
+  </select></label>
+  <label class="wide">Custom <input type="color" id="custom" value="#6fb6ff"></label>
+  <label>Opacity <input type="range" id="op" min="0" max="1" step="0.01" value="1"><output></output></label>
+  <label>Overlay gamma <input type="range" id="og" min="0.3" max="3" step="0.01" value="1"><output></output></label>
+  <label>Overlay sat. <input type="range" id="os" min="0" max="2" step="0.01" value="1"><output></output></label>
+
+  <h2>Base image</h2>
+  <label>Saturation <input type="range" id="sat" min="0" max="2" step="0.01" value="0"><output></output></label>
+  <label>Brightness <input type="range" id="bri" min="0.2" max="3" step="0.01" value="1"><output></output></label>
+  <label>Contrast <input type="range" id="con" min="0.2" max="3" step="0.01" value="1"><output></output></label>
+  <label>Gamma <input type="range" id="gam" min="0.3" max="3" step="0.01" value="1"><output></output></label>
+  <label>Hue shift <input type="range" id="hue" min="-180" max="180" step="1" value="0"><output></output></label>
+
+  <h2>Preview</h2>
+  <label>Size <input type="range" id="size" min="100" max="520" step="4" value="260"><output></output></label>
+  <label>Dim idle/done <input type="range" id="dim" min="0.2" max="1" step="0.01" value="0.55"><output></output></label>
+  <div class="row"><button id="reset" class="sec">Reset</button><button id="copy">Copy CSS</button></div>
+
+  <h2>CSS for the minimap</h2>
+  <textarea id="css" readonly></textarea>
+</div>
+
+<div id="main">
+  <h2>Each apartment, in each banner colour</h2>
+  <div class="grid" id="grid"></div>
+  <h2>As the minimap would look (small), over the city backdrop</h2>
+  <div class="bg"><div id="strip"></div></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="gamma" color-interpolation-filters="sRGB"><feComponentTransfer>
+    <feFuncR id="gr" type="gamma" amplitude="1" exponent="1" offset="0"/><feFuncG id="gg" type="gamma" amplitude="1" exponent="1" offset="0"/><feFuncB id="gb" type="gamma" amplitude="1" exponent="1" offset="0"/>
+  </feComponentTransfer></filter>
+  <filter id="ogamma" color-interpolation-filters="sRGB"><feComponentTransfer>
+    <feFuncR id="ogr" type="gamma" amplitude="1" exponent="1" offset="0"/><feFuncG id="ogg" type="gamma" amplitude="1" exponent="1" offset="0"/><feFuncB id="ogb" type="gamma" amplitude="1" exponent="1" offset="0"/>
+  </feComponentTransfer></filter>
+</svg>
+
+<script>
+// Served by server.js (/minimap-lab) or opened straight from disk: images come from the running server either way.
+const ORIGIN = location.protocol === 'file:' ? 'http://127.0.0.1:' + (new URLSearchParams(location.search).get('port') || 4747) : '';
+const ROOMS = [
+  { name: 'cozy-loft',   ext: 'webp', hi: '#6fb6ff', lo: '#2f63d6' },
+  { name: 'plant-flat', ext: 'webp', hi: '#5eeaa8', lo: '#16996a' },
+  { name: 'neon-dj',  ext: 'png',  hi: '#ff6cb8', lo: '#bb2a86' },
+];
+const NEEDS = { name: 'needs you', hi: '#ffbb3a', lo: '#ff5a26' };
+const BLENDS = ['normal','multiply','screen','overlay','darken','lighten','color-dodge','color-burn','hard-light','soft-light','difference','exclusion','hue','saturation','color','luminosity','plus-lighter'];
+document.querySelector('.bg').style.background = `url(${ORIGIN}/assets/city-backdrop-1b.png) center / cover, #3a2a40`;
+const $ = (id) => document.getElementById(id);
+const DEFAULTS = { blend: 'color', src: 'gradient', custom: '#6fb6ff', op: 1, og: 1, os: 1, sat: 0, bri: 1, con: 1, gam: 1, hue: 0, size: 260, dim: 0.55 };
+
+$('blend').innerHTML = BLENDS.map((b) => `<option>${b}</option>`).join('');
+const ids = Object.keys(DEFAULTS);
+
+// Build the cells once; the controls only change CSS variables.
+const grid = $('grid'), strip = $('strip');
+function cell(room, tintRoom) {
+  const d = document.createElement('div');
+  d.className = 'cell'; d.dataset.hi = tintRoom.hi; d.dataset.lo = tintRoom.lo;
+  d.innerHTML = `<img src="${ORIGIN}/apartment-assets/${room.name}/keyframes/k_working.${room.ext}" alt="" draggable="false"><div class="tint"></div>`;
+  return d;
+}
+for (const room of ROOMS) {
+  for (const t of [room, NEEDS]) {
+    const w = document.createElement('div');
+    w.innerHTML = `<div class="cap">${room.name} · ${t === NEEDS ? 'needs you' : 'working'}</div>`;
+    w.appendChild(cell(room, t)); grid.appendChild(w);
+  }
+}
+const stripStates = [[ROOMS[0], ROOMS[0], 1], [ROOMS[1], ROOMS[1], 1], [ROOMS[2], NEEDS, 1], [ROOMS[0], ROOMS[0], 0], [ROOMS[1], ROOMS[1], 0], [ROOMS[2], ROOMS[2], 0]];
+for (const [room, t, live] of stripStates) { const c = cell(room, t); c.dataset.dim = live ? '' : '1'; strip.appendChild(c); }
+
+const mid = (a, b) => '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+function tintFor(c, v) {
+  const { hi, lo } = c.dataset;
+  switch (v.src) {
+    case 'gradient': return `linear-gradient(180deg, ${hi}, ${lo})`;
+    case 'flat-hi': return hi;
+    case 'flat-lo': return lo;
+    case 'flat-mid': return mid(hi, lo);
+    default: return v.custom;
+  }
+}
+
+function read() {
+  const v = {};
+  for (const id of ids) { const e = $(id); v[id] = e.type === 'range' ? Number(e.value) : e.value; }
+  return v;
+}
+function apply() {
+  const v = read();
+  for (const id of ids) { const o = $(id).parentElement.querySelector('output'); if (o) o.textContent = Number(v[id]).toFixed(id === 'hue' || id === 'size' ? 0 : 2); }
+  for (const c of ['gr', 'gg', 'gb']) $(c).setAttribute('exponent', 1 / v.gam);   // gamma > 1 lifts the midtones
+  for (const c of ['ogr', 'ogg', 'ogb']) $(c).setAttribute('exponent', 1 / v.og);
+  const base = `url(#gamma) saturate(${v.sat}) hue-rotate(${v.hue}deg) brightness(${v.bri}) contrast(${v.con})`;
+  document.documentElement.style.setProperty('--basefilter', base);
+  grid.style.setProperty('--w', v.size + 'px');
+  for (const c of document.querySelectorAll('.cell')) {
+    c.style.setProperty('--blend', v.blend); c.style.setProperty('--op', v.op);
+    const t = c.querySelector('.tint');
+    t.style.setProperty('--tint', tintFor(c, v));
+    t.style.filter = (v.og !== 1 ? 'url(#ogamma) ' : '') + (v.os !== 1 ? `saturate(${v.os})` : '');
+    if (c.dataset.dim) { c.style.opacity = v.dim; c.style.filter = 'saturate(.6)'; } else { c.style.opacity = ''; c.style.filter = ''; }
+  }
+  $('css').value = cssText(v);
+}
+function cssText(v) {
+  const filt = [v.gam !== 1 ? 'gamma(' + v.gam + ') /* SVG feComponentTransfer, exponent ' + (1 / v.gam).toFixed(3) + ' */' : null,
+    `saturate(${v.sat})`, v.hue ? `hue-rotate(${v.hue}deg)` : null, `brightness(${v.bri})`, `contrast(${v.con})`].filter(Boolean);
+  const tint = { gradient: 'linear-gradient(180deg, var(--hi), var(--lo))', 'flat-hi': 'var(--hi)', 'flat-lo': 'var(--lo)', 'flat-mid': 'color-mix(in srgb, var(--hi), var(--lo))', custom: v.custom }[v.src];
+  return `/* minimap cell */
+#minimap .cell { position: relative; isolation: isolate; overflow: hidden; }
+#minimap .cell img { filter: ${filt.join(' ')}; }
+#minimap .cell::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: ${tint};
+  mix-blend-mode: ${v.blend};
+  opacity: ${v.op};${v.os !== 1 ? `\n  filter: saturate(${v.os});` : ''}
+}${v.og !== 1 ? `\n/* overlay gamma ${v.og}: needs an SVG filter, exponent ${(1 / v.og).toFixed(3)} */` : ''}`;
+}
+
+function setAll(v) { for (const id of ids) $(id).value = v[id]; apply(); }
+for (const id of ids) $(id).addEventListener('input', apply);
+$('reset').onclick = () => setAll(DEFAULTS);
+$('copy').onclick = () => { navigator.clipboard.writeText($('css').value); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy CSS', 1200); };
+setAll(DEFAULTS);
+</script>
+</body>
+</html>

@@ -1,0 +1,2892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ɴAIɢʜʙᴏʀꜱ</title>   <!-- small-cap letters around a full-size "AI", like the wordmark -->
+<!-- Favicon: the wordmark's red "AI", drawn as paths (an SVG favicon can't load Bangers) with its ink edge and hard shadow. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='10' x2='0' y2='54' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.08' stop-color='%23ffe1c2'/%3E%3Cstop offset='.5' stop-color='%23ff7a3a'/%3E%3Cstop offset='1' stop-color='%23e8322a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(4.5 4) scale(.88) translate(2 0) skewX(-8) rotate(-3 32 32)'%3E%3Cg fill='%231a0f1f' stroke='%231a0f1f' stroke-width='7' stroke-linejoin='round'%3E%3Cpath transform='translate(2.5 3)' d='M4 55 L14 9 L30 9 L40 55 L29 55 L27.5 46 L16.5 46 L15 55 Z M44 9 H57 V55 H44 Z'/%3E%3Cpath d='M4 55 L14 9 L30 9 L40 55 L29 55 L27.5 46 L16.5 46 L15 55 Z M44 9 H57 V55 H44 Z'/%3E%3C/g%3E%3Cpath fill='url(%23g)' fill-rule='evenodd' d='M4 55 L14 9 L30 9 L40 55 L29 55 L27.5 46 L16.5 46 L15 55 Z M18.5 37 H25.5 L22 19 Z M44 9 H57 V55 H44 Z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; background: #1b1411; overflow-x: hidden; }
+
+  /* Backdrop: always full window width, fixed, shifted by JS for parallax. */
+  #backdrop {
+    position: fixed; left: 0; top: 0; width: 100vw; height: auto;
+    z-index: 0; pointer-events: none; will-change: transform;
+  }
+
+  /* Building is authored at 1312px wide and scaled to fit narrower windows. */
+  #stage { position: relative; z-index: 1; width: 100%; }
+  #building {
+    position: absolute; left: 50%; top: 0; width: 1312px;
+    transform-origin: top center; transform: translateX(-50%) scale(var(--s, 1));
+  }
+  #building img { display: block; }
+  .rooftop { width: 1312px; height: 764px; }
+
+  /* Closed (video-less) floors that extend the building down to the window's
+     bottom edge when there are too few apartments to fill it. */
+  /* Below the last apartment: closed units (frame + blank wall), stacked as far down as the window needs. */
+  #closed { width: 1312px; overflow: hidden; }
+
+  .unit { position: relative; width: 1311px; height: 661px; overflow: hidden; }
+  .unit video { position: absolute; left: 83px; top: 0; width: 1154px; opacity: 0; transition: opacity .15s linear; }
+  .unit video.on { opacity: 1; }
+  .unit > img { position: absolute; left: 0; top: 0; width: 1311px; height: 661px; }
+  /* A closed apartment: a slice of blank facade (window area and the ledge under it) covers the frame and the video.
+     The pipe band above a closed apartment is covered separately, by a cap in #caps (or the closed rooftop). */
+  .unit > img.closed { height: 540px; opacity: 0; transition: opacity .6s ease; }
+  .unit > img.closed.on { opacity: 1; }
+  .unit > img.band { top: 540px; height: 121px; }
+  #roofClosed { position: absolute; left: 0; top: 0; width: 1312px; height: 764px; opacity: 0; transition: opacity .6s ease; }
+  #caps { position: absolute; left: 0; top: 0; width: 1312px; height: 0; z-index: 1; pointer-events: none; }
+  #caps img { position: absolute; left: 0; width: 1311px; height: 121px; opacity: 0; transition: opacity .6s ease; }
+  #roofClosed.on, #caps img.on { opacity: 1; }
+  /* Chimney smoke: a WebGL canvas (premultiplied alpha, so no blend mode needed) drawn by the smoke shader, or,
+     with #smoke=video or without WebGL, the old black-backed clip screened over the scene. Both sit behind the
+     building (z-index 0, after the backdrop and birds), so the chimney cap hides the plume's foot. They live
+     outside #stage because #building's transform (and #stage's z-index) isolate blending. Placed by layout(). */
+  #smoke, #smokeVideo { position: absolute; z-index: 0; pointer-events: none; }
+  #smokeVideo { mix-blend-mode: screen; }
+  #smokeTune {
+    position: fixed; right: 12px; bottom: 12px; z-index: 20; width: 250px; padding: 10px 12px; box-sizing: border-box;
+    background: rgba(20, 14, 28, .86); color: #e8e4ee; border-radius: 8px; font: 11px/1.3 ui-sans-serif, system-ui, sans-serif;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .4);
+  }
+  #smokeTune b { display: block; margin-bottom: 6px; font-size: 12px; }
+  #smokeTune label { display: grid; grid-template-columns: 66px 1fr 34px; align-items: center; gap: 6px; margin: 2px 0; }
+  #smokeTune input[type=range] { width: 100%; margin: 0; }
+  #smokeTune input[type=color] { width: 100%; height: 18px; padding: 0; border: 0; background: none; }
+  #smokeTune output { text-align: right; font-variant-numeric: tabular-nums; }
+  #smokeTune .row { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  #smokeTune button { font: inherit; padding: 2px 8px; border-radius: 4px; border: 1px solid #6a5f7a; background: #2e2440; color: inherit; cursor: pointer; }
+  #smokeTune .fps { margin-left: auto; opacity: .7; font-variant-numeric: tabular-nums; }
+  /* Birds: a canvas between the backdrop and the building (same z-index as the backdrop, later in the DOM). */
+  #birds { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+
+  /* Comic-book callouts tucked into the dark pipe band above each apartment's
+     window. Positioned in building coordinates (see INFO_* in the script).
+     Lettering: Bangers (SIL OFL), served from /assets/fonts. */
+  @font-face { font-family: "Bangers"; src: url(/assets/fonts/bangers.woff2) format("woff2"); font-display: swap; }
+  #overlays { position: absolute; left: 0; top: 0; width: 1312px; height: 0; z-index: 2; pointer-events: none; }
+  .info {
+    --ink: #1a0f1f;
+    --hi: var(--room-hi, #b9b1c6); --lo: var(--room-lo, #7a7390);
+    position: absolute; left: var(--edge, 112px); width: var(--iw, 640px); height: 84px; box-sizing: border-box;
+    /* Rotate and scale about the centre, so the "needs you" wobble pivots on the middle of the callout.
+       The translate then pins the left (or, for .right ones, right) edge and the bottom edge in place
+       as --k scales it, exactly as scaling about that corner would. 42px = half the 84px height. */
+    transform-origin: 50% 50%;
+    translate: calc((var(--k, 1) - 1) * var(--iw, 640px) / 2) calc((var(--k, 1) - 1) * -42px);
+    display: flex; align-items: center; gap: 12px; padding: 0 22px 0 24px;
+    color: #fff8e6; font: 800 17px system-ui, sans-serif;
+    background: linear-gradient(180deg, var(--hi), var(--lo));
+    border: 4px solid var(--ink); border-radius: 16px;
+    /* Inner highlight, then a small soft drop shadow (tight contact shadow + short blur) to sit it in the 3D scene. */
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 2px 3px rgba(0, 0, 0, .45), 0 5px 10px rgba(0, 0, 0, .35);
+    transform: rotate(-.7deg) scale(var(--k, 1));   /* --k counter-scales against the building; see layout() */
+    opacity: 0; transition: opacity .3s ease;
+  }
+  .info[data-side="right"] { left: auto; right: var(--edge, 112px); translate: calc((var(--k, 1) - 1) * var(--iw, 640px) / -2) calc((var(--k, 1) - 1) * -42px); }
+  .info.show { opacity: 1; pointer-events: auto; cursor: pointer; }
+  /* Colour identifies the apartment (--room-hi/--room-lo, set per room in JS).
+     Status is carried by the word and icon; "needs you" is the one state that
+     swaps in a shared orange-red and wobbles, and finished/idle apartments dim. */
+  .info.s-needs-you { --hi: #ffbb3a; --lo: #ff5a26; animation: wobble .5s ease-in-out infinite; }
+  .info.s-done, .info.s-idle { filter: saturate(.55) brightness(.92); }
+  @keyframes wobble {
+    0%,100% { transform: rotate(-.7deg) scale(var(--k, 1)); }
+    25% { transform: rotate(.9deg) scale(calc(var(--k, 1) * 1.025)); }
+    75% { transform: rotate(-2deg) scale(calc(var(--k, 1) * 1.025)); }
+  }
+
+  /* Halftone dots, fading out towards the right. */
+  .info::before {
+    content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none;
+    background: radial-gradient(circle, rgba(26, 15, 31, .3) 1.1px, transparent 1.5px) 0 0 / 5px 5px;
+    -webkit-mask-image: linear-gradient(100deg, #000, transparent 75%); mask-image: linear-gradient(100deg, #000, transparent 75%);
+  }
+  .info > * { position: relative; }
+  .info .ic { width: 1em; height: 1em; flex: none; }
+
+  /* Name tag straddling the top-left edge. */
+  .info .tag {
+    position: absolute; top: -23px; left: 70px; max-width: 460px;
+    padding: 1px 12px 2px; border: 3px solid var(--ink); border-radius: 999px;
+    background: #fff3d6; color: var(--ink); font: 700 20px "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", sans-serif; font-stretch: condensed;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: rotate(-2deg);
+  }
+  .info .tag .t-dir { font-weight: 500; opacity: .6; }
+  .info .tag .t-title::before { content: " · "; font-weight: 500; opacity: .6; }
+
+  /* Dismiss buttons live in their own layer, outside the wobbling callouts so they hold still and can be clicked.
+     One per apartment, beside its callout on the building-edge side; shown only while that callout says "needs you". */
+  #dismissers { position: absolute; left: 0; top: 0; width: 1312px; height: 0; z-index: 3; pointer-events: none; }
+  #dismissers .dismiss {
+    display: none; position: absolute; width: 52px; height: 52px; padding: 0; place-items: center;
+    border: 3px solid #1a0f1f; border-radius: 50%; cursor: pointer; pointer-events: auto;
+    background: #fff3d6; color: #1a0f1f; box-shadow: 0 2px 3px rgba(0, 0, 0, .45);
+    /* Counter-scale with the callouts (see layout()). A callout scales about its centre and is then shifted so its
+       bottom edge stays put, which moves its centre up by (k-1)*42px; the button's translate follows that so the
+       two stay level. */
+    transform: scale(var(--k, 1));
+    translate: 0 calc((1 - var(--k, 1)) * 42px);
+  }
+  /* Always to the right of its callout, so it stays clear of the floor navigator on the left. A left-hand callout
+     is --iw wide (scaled by --k), so the button follows its right end; a right-hand callout is pinned to the
+     right edge, so the button goes in the margin beyond it. Each scales about its left edge (the side facing the
+     callout), so the gap (28px, scaled by --k like the callout) holds at any scale. */
+  #dismissers .dismiss { transform-origin: 0 50%; }
+  #dismissers .dismiss[data-side="left"] { left: calc(var(--edge, 112px) + (var(--iw, 640px) + 28px) * var(--k, 1)); }
+  #dismissers .dismiss[data-side="right"] { left: calc(1312px - var(--edge, 112px) + 28px * var(--k, 1)); }
+  #dismissers .dismiss.show { display: grid; }
+  #dismissers .dismiss .ic { width: 28px; height: 28px; stroke-width: 3.2; }
+  #dismissers .dismiss:hover { background: #1a0f1f; color: #fff3d6; }
+
+  /* Current-tool icon in a starburst, at the start of the "now" line. Hidden while no tool is running.
+     No isolation: the star shapes (z-index -1) then sit under the banner's halftone dots, which show through. */
+  .info .burst { position: relative; width: 46px; height: 46px; flex: none; display: grid; place-items: center; color: var(--ink); -webkit-text-stroke: 0; }
+  .info .burst:empty { display: none; }
+  .info .burst::before, .info .burst::after { content: ""; position: absolute; clip-path: var(--star); z-index: -1; }
+  .info .burst::before { inset: 0; background: var(--ink); }
+  .info .burst::after  { inset: 4px; background: #fff3a0; }
+  .info { --star: polygon(50.0% 0.0%,60.1% 12.3%,75.0% 6.7%,77.6% 22.4%,93.3% 25.0%,87.7% 39.9%,100.0% 50.0%,87.7% 60.1%,93.3% 75.0%,77.6% 77.6%,75.0% 93.3%,60.1% 87.7%,50.0% 100.0%,39.9% 87.7%,25.0% 93.3%,22.4% 77.6%,6.7% 75.0%,12.3% 60.1%,0.0% 50.0%,12.3% 39.9%,6.7% 25.0%,22.4% 22.4%,25.0% 6.7%,39.9% 12.3%); }
+  .info .burst .ic { width: 22px; height: 22px; stroke-width: 2.4; }
+
+  /* Thinking: question marks bubble up, wobble and drift off, staggered.
+     Replaces the detail text, which would only repeat the state word or show a finished tool. The marks
+     wait a beat before showing, so a quick hop between two tools doesn't flash them. */
+  .info .think { display: none; align-items: center; gap: 10px; }
+  .info.s-thinking .think { display: flex; }
+  .info.s-thinking .now .txt { display: none; }
+  .info .think .qs { position: relative; width: 92px; height: 46px; flex: none; }
+  .info .think .q {
+    position: absolute; bottom: 2px; font: 400 34px/1 "Bangers", Impact, sans-serif; color: #fff3a0;
+    -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; text-shadow: 2px 3px 0 var(--ink);
+    opacity: 0; transform-origin: 50% 90%; animation: ponder 2.7s cubic-bezier(.3, .7, .4, 1) infinite;
+  }
+  .info .think .q:nth-child(1) { left: 2px;  font-size: 40px; animation-delay: .35s; }
+  .info .think .q:nth-child(2) { left: 32px; font-size: 52px; animation-delay: 1.25s; --tilt: -1; }
+  .info .think .q:nth-child(3) { left: 66px; font-size: 34px; animation-delay: 2.15s; }
+  @keyframes ponder {
+    0%   { opacity: 0; transform: translateY(12px) scale(.2) rotate(calc(var(--tilt, 1) * -25deg)); }
+    12%  { opacity: 1; transform: translateY(-2px) scale(1.2) rotate(calc(var(--tilt, 1) * 10deg)); }
+    20%  { transform: translateY(0) scale(.95) rotate(calc(var(--tilt, 1) * -6deg)); }
+    28%  { transform: translateY(0) scale(1) rotate(0deg); }
+    /* the head-scratch: a slow tilt one way, then the other */
+    48%  { transform: translateY(-5px) scale(1) rotate(calc(var(--tilt, 1) * 14deg)); }
+    68%  { opacity: 1; transform: translateY(-10px) scale(1) rotate(calc(var(--tilt, 1) * -10deg)); }
+    100% { opacity: 0; transform: translateY(-26px) scale(.7) rotate(calc(var(--tilt, 1) * 18deg)); }
+  }
+  /* While the "!" plays out the banner still says "Thinking"; the question marks make way for it. */
+  .info.banging .think .q { visibility: hidden; }
+  .info.banging .burst { display: none; }
+
+  /* The eureka: a "!" in the same lettering as the question marks pops up centred where they were. */
+  .info .bang { position: absolute; inset: 0 4px 0 -4px; display: grid; place-items: center; pointer-events: none; z-index: 2;
+    font: 400 52px/1 "Bangers", Impact, sans-serif; color: #fff3a0; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; text-shadow: 2px 3px 0 var(--ink);
+    transform-origin: 50% 90%; animation: bang .5s cubic-bezier(.3, .7, .4, 1) forwards; }
+  @keyframes bang {
+    0%   { opacity: 0; transform: translateY(8px) scale(.4) rotate(-12deg); }
+    25%  { opacity: 1; transform: translateY(-2px) scale(1.1) rotate(6deg); }
+    40%  { transform: translateY(0) scale(1) rotate(0deg); }
+    75%  { opacity: 1; transform: translateY(-4px) scale(1); }
+    100% { opacity: 0; transform: translateY(-14px) scale(.85); }
+  }
+
+  /* State word: yellow gradient fill over a thick ink outline and hard shadow. */
+  .info .state {
+    flex: none; margin-right: 6px; font: 400 42px/1 "Bangers", Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase;
+    transform: skewX(-8deg) rotate(-2deg);
+  }
+  .info .state::before {
+    content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; white-space: nowrap;
+    color: var(--ink); -webkit-text-stroke: 9px var(--ink); text-shadow: 3px 4px 0 var(--ink);
+    stroke-linejoin: round;
+  }
+  .info .state span {
+    background: linear-gradient(180deg, #fffc9a 10%, #ffc800 60%, #ff9a00); -webkit-background-clip: text; background-clip: text;
+    color: transparent; white-space: nowrap;
+    display: inline-block;   /* without it, Chrome sometimes paints the clipped gradient solid ink beside the logo's filter */
+    padding: 0 .12em; margin: 0 -.12em;   /* the gradient only paints inside the box, and Bangers' last letter leans out of it */
+  }
+
+  /* The agent's logo (Kiro's ghost or Claude Code's Clawd) leads the callout, left of the state word. Brand marks,
+     not UI icons (see docs/design-notes.md). The ink outline and hard shadow match the state word's. */
+  /* No box around the art, and pulled into the callout's left padding so it sits 12px inside the border. */
+  .info .app { flex: none; display: grid; place-items: center; margin-left: -12px; transform: rotate(-2deg); }
+  .info .app svg { display: block; height: 40px; width: auto; filter: drop-shadow(2px 3px 0 var(--ink)); }
+  .info .app svg.claude { width: 44px; height: auto; image-rendering: pixelated;
+    filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink)) drop-shadow(2px 3px 0 var(--ink)); }
+  .info .rule { width: 4px; height: 46px; flex: none; background: var(--ink); border-radius: 2px; transform: skewX(-8deg); }
+
+  /* Right-hand column: what it's doing, plus the stats. */
+  .info .detail { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; }
+  .info .now { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; }   /* the burst's height, so the text holds still when it hides */
+  .info .now .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* "Needs you" shows no tool burst, so its text may wrap to a second line (then ellipsis). The .now row
+     still centres it vertically, so a single line sits in the middle as before. */
+  .info.s-needs-you .now .txt { white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .info .now, .info .stat b { -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+  /* Pinned to the lower right so they don't move when the state word changes width. They hang over the
+     bottom edge, mirroring the name tag on the top edge. */
+  .info .stats { position: absolute; right: 18px; bottom: -14px; display: flex; gap: 8px; }
+  /* Narrow callouts (window squeezed): drop the least useful pills before they run into the state word. */
+  .info { container-type: inline-size; }
+  @container (max-width: 540px) { .info .stat[data-k="age"] { display: none; } }
+  @container (max-width: 440px) { .info .stat[data-k="subs"] { display: none !important; } }
+  .info .stat {
+    display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 10px;
+    background: var(--ink); border: 3px solid var(--ink); border-radius: 999px; font-size: 15px; color: #fff8e6;
+    /* Same edge as the banner: a light inner ring inside the dark border, so the pill reads on any background. */
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 2px 3px rgba(0, 0, 0, .45);
+  }
+  .info .stat b { -webkit-text-stroke: 0; }
+  .info .stat .ic { font-size: 16px; }
+
+  #tester {
+    position: fixed; top: 10px; right: 12px; z-index: 10;
+    display: flex; align-items: center; gap: 4px;
+    color: #fff8e6; font: 600 14px system-ui, sans-serif;
+  }
+  #tester button {
+    width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer;
+    background: #d8a46a; color: #2a1a0e; font: 700 20px/1 system-ui, sans-serif;
+  }
+  #tester button:disabled { opacity: .35; cursor: default; }
+  #tester span { min-width: 5.5em; text-align: center; white-space: nowrap; }
+  #tester .sep { width: 1px; height: 20px; min-width: 0; background: rgba(255, 220, 180, .25); }
+  /* Toggle buttons: lit when the feature is on, dim when off. */
+  /* Subtle: bare, faint icons, no background. Same opacity on or off (the icon shape shows the state); brighter on hover. */
+  #tester button.tog {
+    background: none; color: #fff8e6; opacity: .3; display: grid; place-items: center;
+    transition: opacity .15s ease; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+  }
+  #tester button.tog:hover, #tester button.tog:focus-visible { background: none; opacity: 1; }
+  #tester button.tog .ic { width: 22px; height: 22px; stroke-width: 2.25; }
+  /* Volume: the speaker icon mutes on click; hovering (or focusing, or long-pressing on touch) drops a vertical
+     slider below it. Dragging to the bottom is the same as muting. */
+  #soundCtl { position: relative; display: grid; }
+  #volPop {
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 6px;   /* padding bridges the hover gap */
+    opacity: 0; visibility: hidden; transition: opacity .15s ease, visibility 0s .15s;
+  }
+  #soundCtl:hover #volPop, #soundCtl:focus-within #volPop, #soundCtl.open #volPop { opacity: 1; visibility: visible; transition-delay: 0s; }
+  #soundCtl:hover button.tog, #soundCtl:focus-within button.tog { opacity: 1; }
+  /* The card matches the minimap's comic panel: ink outline, light inner ring, purple gradient, halftone dots, a slight tilt. */
+  #volPop .vol-card {
+    --ink: #1a0f1f; position: relative; padding: 10px 9px; border: 3px solid var(--ink); border-radius: 13px; transform: rotate(-.7deg);
+    background: linear-gradient(180deg, #4b4560, #2a2538);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 2px 3px rgba(0, 0, 0, .45), 0 5px 10px rgba(0, 0, 0, .35);
+  }
+  #volPop .vol-card::before {
+    content: ""; position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .13) 0.9px, transparent 1.3px) 0 0 / 4.5px 4.5px;
+    -webkit-mask-image: linear-gradient(160deg, #000, transparent 70%); mask-image: linear-gradient(160deg, #000, transparent 70%);   /* fades out diagonally, like the minimap and banners */
+  }
+  /* A thick inked track that fills from the bottom; --p (0-1, set from JS) is the level. The thumb is a round comic
+     button. Fully muted the fill is empty and the thumb goes grey, the same grey as the minimap's quiet "needs you" starburst. */
+  #volSlider {
+    --th: 20px; --p: 0; --fill: linear-gradient(0deg, #ff9a00, #ffc800 70%, #fffc9a); --knob: linear-gradient(180deg, #fffc9a, #ffc800 60%, #ff9a00);
+    position: relative; writing-mode: vertical-lr; direction: rtl;   /* vertical, with the top as maximum */
+    -webkit-appearance: none; appearance: none; display: block; margin: 0; padding: 0; width: 20px; height: 150px; background: none; cursor: pointer; outline: none;
+  }
+  #volSlider.off { --fill: none; --knob: linear-gradient(180deg, #b3adbf, #8d8799); }
+  #volSlider::-webkit-slider-runnable-track {
+    width: 10px; border: 2.5px solid var(--ink); border-radius: 999px; box-sizing: content-box;
+    background: var(--fill) no-repeat bottom / 100% calc(var(--th) / 2 + (100% - var(--th)) * var(--p)), #1b1726;
+  }
+  #volSlider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: var(--th); height: var(--th); margin-left: calc((10px - var(--th)) / 2);   /* centres the thumb on the 10px track */ box-sizing: border-box;
+    border: 3px solid var(--ink); border-radius: 50%; background: var(--knob); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .55), 0 1px 2px rgba(0, 0, 0, .5);
+  }
+  #volSlider:focus-visible::-webkit-slider-thumb { outline: 3px solid #fff8e6; outline-offset: 1px; }
+  /* Navigator (minimap): docked top-left, comic-banner styling, collapsible. One thumbnail per
+     apartment: a square crop of the character's head (manifest "head"), in full colour, with a thick outline in the room's colour.
+     An apartment that needs you drops the tint (full colour) and gets a pulsing outline.
+     Even collapsed, the header shows how many apartments need you. */
+  #minimap {
+    --ink: #1a0f1f; --hi: #4b4560; --lo: #2a2538; --well: #1b1726;   /* --well: darker backing behind the thumbnails */
+    position: fixed; left: 12px; top: 12px; z-index: 10; box-sizing: border-box; width: 104px;
+    max-height: calc((100vh - 24px) / var(--ms, 1)); display: flex; flex-direction: column;
+    scale: var(--ms, 1);   /* shrinks with the building, down to MIN_MAP_SCALE (set in layout()); the origin is the top-left corner */
+    background: linear-gradient(180deg, var(--hi), var(--lo));
+    border: 3px solid var(--ink); border-radius: 13px; transform: rotate(-.7deg); transform-origin: top left;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 2px 3px rgba(0, 0, 0, .45), 0 5px 10px rgba(0, 0, 0, .35);
+    font: 800 14px system-ui, sans-serif; color: #fff8e6;
+  }
+  #minimap[hidden] { display: none; }
+  /* Halftone dots, fading out towards the right (same as the banners). */
+  #minimap::before {
+    content: ""; position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .09) 0.9px, transparent 1.3px) 0 0 / 4.5px 4.5px;
+    -webkit-mask-image: linear-gradient(100deg, #000, transparent 75%); mask-image: linear-gradient(100deg, #000, transparent 75%);
+  }
+  #minimap > * { position: relative; }
+  #minimap .mm-head {
+    display: flex; align-items: center; gap: 4px; width: 100%; padding: 4px 5px 4px 6px; border: 0; background: none;
+    color: inherit; font: inherit; cursor: pointer; text-align: left; flex: none;
+  }
+  #minimap .mm-head:focus-visible { outline: 3px solid #fff8e6; outline-offset: -3px; border-radius: 10px; }
+  #minimap .chev { width: 12px; height: 12px; flex: none; color: #fff8e6; stroke-width: 3; transition: transform .2s ease; }
+  #minimap.collapsed .chev { transform: rotate(-90deg); }
+  #minimap .mm-title {
+    position: relative; flex: 1; min-width: 0; font: 400 16px/1 "Bangers", Impact, sans-serif; letter-spacing: .5px; text-transform: uppercase;
+    transform: skewX(-8deg) rotate(-2deg);
+  }
+  #minimap .mm-title::before {
+    content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; white-space: nowrap;
+    color: var(--ink); -webkit-text-stroke: 4px var(--ink); text-shadow: 1.5px 1.5px 0 var(--ink);
+  }
+  #minimap .mm-title span {
+    background: linear-gradient(180deg, #fffc9a 10%, #ffc800 60%, #ff9a00); -webkit-background-clip: text; background-clip: text;
+    color: transparent; white-space: nowrap;
+    padding: 0 .12em; margin: 0 -.12em;   /* same overhang fix as the banners' state word */
+  }
+  /* "Needs you" count in a starburst: grey and quiet at 0, orange-red and wobbling when something needs you. */
+  #minimap .mm-count {
+    --star: polygon(50.0% 0.0%,60.1% 12.3%,75.0% 6.7%,77.6% 22.4%,93.3% 25.0%,87.7% 39.9%,100.0% 50.0%,87.7% 60.1%,93.3% 75.0%,77.6% 77.6%,75.0% 93.3%,60.1% 87.7%,50.0% 100.0%,39.9% 87.7%,25.0% 93.3%,22.4% 77.6%,6.7% 75.0%,12.3% 60.1%,0.0% 50.0%,12.3% 39.9%,6.7% 25.0%,22.4% 22.4%,25.0% 6.7%,39.9% 12.3%);
+    position: relative; width: 28px; height: 28px; flex: none; display: grid; place-items: center; isolation: isolate;
+    font: 400 16px/1 "Bangers", Impact, sans-serif; color: var(--ink); transform: rotate(-6deg);
+    padding: 0 2px 0 0; box-sizing: border-box;   /* optical centring of the digit in the starburst: 1px left (measured by eye) */
+  }
+  #minimap .mm-count::before, #minimap .mm-count::after { content: ""; position: absolute; clip-path: var(--star); z-index: -1; }
+  #minimap .mm-count::before { inset: 0; background: var(--ink); }
+  #minimap .mm-count::after { inset: 2.5px; background: #8d8799; }
+  #minimap .mm-count.on::after { background: linear-gradient(180deg, #ffbb3a, #ff5a26); }
+  #minimap .mm-count.on { animation: mm-wobble .5s ease-in-out infinite; }
+  @keyframes mm-wobble { 0%,100% { transform: rotate(-6deg) scale(1); } 25% { transform: rotate(3deg) scale(1.08); } 75% { transform: rotate(-12deg) scale(1.08); } }
+
+  #minimap .mm-body { display: flex; flex-direction: column; gap: 12px; padding: 8px 10px 10px; overflow-y: auto; min-height: 0; scrollbar-width: none; }
+  #minimap.collapsed .mm-body { display: none; }
+  /* A row is a floor number beside its thumbnail. Floor 1 is the top apartment. */
+  #minimap .row { flex: 0 1 68px; min-height: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #minimap .top { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  /* The floor number is a small tab in the thumbnail's upper-right corner: opaque, filled with the same colour as the
+     thumbnail's outline (--ring, so it follows the state), with only its lower-left corner rounded. */
+  #minimap .num {
+    --c: #fff8e6; position: absolute; right: 0; top: 0; pointer-events: none;
+    padding: 3px 5px 2px 4px; border-radius: 0 0 0 5px;   /* +2px right and top: part of the tab overlays the outline ring, so nudge the digit toward the visible centre */
+    background: var(--ring);
+    font: 400 12px/1 "Bangers", Impact, sans-serif; letter-spacing: .5px;
+    color: var(--c); text-shadow: 0 1px 1px rgba(26, 15, 31, .6); transition: color .15s ease;
+  }
+  #minimap .num.pick { --c: #ffc800; }
+  /* Short session label under the thumbnail: the project folder name, cut with an ellipsis; the tooltip has the rest. */
+  #minimap .lbl {
+    flex: none; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
+    font: 700 14px/14px "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", sans-serif; font-stretch: condensed; color: #fff8e6;
+    -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; pointer-events: none;
+  }
+  #minimap .lbl:empty::before { content: "\a0"; }
+  #minimap .row:has(.s-empty) .lbl, #minimap .row:has(.s-done) .lbl, #minimap .row:has(.s-idle) .lbl { opacity: .65; }
+  /* Each thumbnail is a comic "panel": full-colour head, a thick outline in the room's colour, an ink keyline
+     outside it, and a slight tilt (alternating by row). Needs you: the outline turns orange-red and pulses. */
+  #minimap .cell {
+    --hi: var(--room-hi, #b9b1c6); --lo: var(--room-lo, #7a7390);
+    --tilt: -3deg; --ring: var(--hi);
+    height: 100%; flex: none; aspect-ratio: 1; padding: 0; cursor: pointer; border-radius: 8px; position: relative;
+    /* The outline is an inset shadow, not a border, so the number tab (same colour, a child) paints over it in the
+       same layer with no hairline between them. The image is inset by the outline width. */
+    border: 0; overflow: hidden; isolation: isolate; background: var(--well);
+    box-sizing: border-box; rotate: var(--tilt);
+    box-shadow: inset 0 0 0 4px var(--ring), 0 0 0 2.5px var(--ink), 0 3px 4px rgba(0, 0, 0, .45);
+    transition: transform .15s ease, box-shadow .2s ease;
+  }
+  #minimap .row:nth-child(even) .cell { --tilt: 2.5deg; }
+  #minimap .row:nth-child(3n) .cell { --tilt: -1.5deg; }
+  #minimap .cell img { display: block; width: calc(100% - 8px); height: calc(100% - 8px); margin: 4px; border-radius: 4px; object-fit: cover; pointer-events: none; transition: opacity .2s ease; }
+  #minimap .cell:hover { transform: scale(1.08); }
+  #minimap .cell:hover img { opacity: 1; }
+  #minimap .cell:focus-visible { outline: 2px solid #fff8e6; outline-offset: 4px; }
+  /* Inactive (done/idle/empty): the image fades so the darker --well backing shows through, and the outline darkens. */
+  #minimap .cell.s-done, #minimap .cell.s-idle { --ring: var(--lo); }
+  #minimap .cell.s-empty { --ring: var(--lo); }
+  #minimap .cell.s-done img, #minimap .cell.s-idle img { opacity: .6; }
+  #minimap .cell.s-empty img { opacity: .35; }
+  #minimap .cell.s-needs-you { --ring: #ff7a2e; animation: mm-pulse 1s ease-in-out infinite; }
+  @keyframes mm-pulse {
+    0%, 100% { box-shadow: inset 0 0 0 4px var(--ring), 0 0 0 2.5px var(--ink), 0 0 6px 3px rgba(255, 150, 40, .7); }
+    50% { box-shadow: inset 0 0 0 4px var(--ring), 0 0 0 2.5px var(--ink), 0 0 14px 5px rgba(255, 150, 40, .9); }
+  }
+  @media (prefers-reduced-motion: reduce) { #minimap .cell.s-needs-you, #minimap .mm-count.on { animation: none; } }
+  #overlays { transition: opacity .25s ease; }
+  #minimap { transition: opacity .25s ease, visibility 0s; }
+
+  /* Onboarding: while no agent has checked in yet, a comic panel over the empty building says how to get one
+     working. Same panel as the volume card and minimap: ink outline, light inner ring, purple gradient, halftone.
+     The apartment-mute warning (#muteWarn) is the same panel. */
+  :is(#onboard, #muteWarn) {
+    --ink: #1a0f1f; --cream: #fff3d6;
+    position: fixed; left: 50%; top: max(84px, 16vh); z-index: 30; box-sizing: border-box; width: min(500px, calc(100vw - 32px));
+    padding: 34px clamp(16px, 5vw, 28px) 20px; color: #e8e0f0;
+    border: 4px solid var(--ink); border-radius: 18px; background: linear-gradient(180deg, #4b4560, #2a2538);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 3px 4px rgba(0, 0, 0, .45), 0 14px 30px rgba(0, 0, 0, .5);
+    font: 600 17px/1.35 "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", sans-serif; font-stretch: condensed;
+    translate: -50% 0; rotate: -1deg; transform-origin: 50% 0;
+    transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .25s ease, visibility 0s;
+  }
+  :is(#onboard, #muteWarn)[hidden] { display: block; visibility: hidden; opacity: 0; transform: scale(.7) translateY(-12px); pointer-events: none; transition: transform .25s ease-in, opacity .2s ease, visibility 0s .25s; }
+  :is(#onboard, #muteWarn)::before {
+    content: ""; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .13) 1.3px, transparent 1.8px) 0 0 / 7px 7px;
+    -webkit-mask-image: linear-gradient(160deg, #000, transparent 70%); mask-image: linear-gradient(160deg, #000, transparent 70%);
+  }
+  :is(#onboard, #muteWarn) > * { position: relative; }
+  /* Comic caption box pinned over the top-left edge. */
+  :is(#onboard, #muteWarn) .ob-cap {
+    position: absolute; left: -14px; top: -22px; padding: 7px 14px 5px; border: 4px solid var(--ink);
+    background: #fff3a0; color: var(--ink); font: 400 26px/1 "Bangers", Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase;
+    transform: rotate(-3deg); box-shadow: 4px 5px 0 var(--ink);
+  }
+  :is(#onboard, #muteWarn) .ob-close {
+    position: absolute; right: -16px; top: -16px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
+    border: 3px solid var(--ink); border-radius: 50%; background: var(--cream); color: var(--ink); cursor: pointer;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, .45);
+  }
+  :is(#onboard, #muteWarn) .ob-close .ic { width: 20px; height: 20px; stroke-width: 2.75; }
+  :is(#onboard, #muteWarn) .ob-close:hover, :is(#onboard, #muteWarn) .ob-close:focus-visible { background: #ffc800; }
+  :is(#onboard, #muteWarn) .ob-close:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+  /* Heading in the banners' state-word lettering. */
+  :is(#onboard, #muteWarn) h2 {
+    position: relative; z-index: 0; margin: 0 0 6px; font: 400 clamp(26px, 7vw, 36px)/1 "Bangers", Impact, sans-serif; letter-spacing: 1px;
+    text-transform: uppercase; transform: skewX(-8deg) rotate(-1.5deg); transform-origin: left;
+  }
+  :is(#onboard, #muteWarn) h2::before {
+    content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1;
+    color: var(--ink); -webkit-text-stroke: 7px var(--ink); text-shadow: 3px 3px 0 var(--ink);
+  }
+  :is(#onboard, #muteWarn) h2 span {
+    background: linear-gradient(180deg, #fffc9a 10%, #ffc800 60%, #ff9a00); -webkit-background-clip: text; background-clip: text; color: transparent;
+    padding: 0 .12em; margin: 0 -.12em;   /* same overhang fix as the banners' state word */
+  }
+  :is(#onboard, #muteWarn) p { margin: 0 0 14px; }
+  /* The apps, as cream name-tag chips: logo, name, and the kind of app. */
+  #onboard ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  #onboard li {
+    display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 10px; border: 3px solid var(--ink); border-radius: 12px;
+    background: var(--cream); color: var(--ink); box-shadow: 0 2px 3px rgba(0, 0, 0, .45);
+  }
+  #onboard li:nth-child(odd) { rotate: -1deg; } #onboard li:nth-child(even) { rotate: .8deg; }
+  #onboard li .logo { flex: none; width: 34px; display: grid; place-items: center; }
+  #onboard li .logo svg { display: block; height: 30px; width: auto; filter: drop-shadow(1.5px 2px 0 var(--ink)); }
+  #onboard li .logo svg.claude { width: 34px; height: auto; image-rendering: pixelated;
+    filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1.5px 2px 0 var(--ink)); }
+  #onboard li b { display: block; font-size: 18px; line-height: 1.1; }
+  #onboard li small { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; opacity: .7; }
+  #onboard li small .ic { width: 14px; height: 14px; }
+  #onboard .ob-hint { margin: 0; font-size: 14px; font-weight: 500; color: #c9c0d6; }
+  #onboard code { padding: 1px 6px; border-radius: 5px; background: #1b1726; color: #fffc9a; font: 600 13px ui-monospace, Menlo, monospace; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { :is(#onboard, #muteWarn), :is(#onboard, #muteWarn)[hidden] { transition: opacity .2s ease, visibility 0s .2s; transform: none; } }
+
+  /* Per-apartment mute: hovering an open apartment reveals a speaker icon in the bottom-right corner of its window,
+     in the global speaker's style (bare cream icon, faint until the pointer is on it, the icon shape shows the state).
+     A thin ink edge and a dark glow keep it readable over bright rooms as well as dark ones. A muted apartment keeps
+     its icon faintly showing so you can tell. Authored in building px like the rest of the unit; --k (from layout())
+     keeps it from shrinking past the callouts. */
+  .unit .unit-mute {
+    position: absolute; left: 1149px; top: 421px; width: 64px; height: 64px; padding: 0; display: grid; place-items: center;
+    border: 0; border-radius: 50%; background: none; color: #fff8e6; cursor: pointer;
+    filter: drop-shadow(1.5px 0 0 #1a0f1f) drop-shadow(-1.5px 0 0 #1a0f1f) drop-shadow(0 1.5px 0 #1a0f1f) drop-shadow(0 -1.5px 0 #1a0f1f)
+      drop-shadow(0 1px 6px rgba(0, 0, 0, .8));
+    transform: scale(var(--k, 1)); transform-origin: 100% 100%;
+    opacity: 0; visibility: hidden; transition: opacity .15s ease, visibility 0s .15s;
+  }
+  .unit .unit-mute .ic { width: 44px; height: 44px; stroke-width: 2.25; }
+  .unit:not(.walled):hover .unit-mute, .unit.muted:not(.walled) .unit-mute { visibility: visible; transition-delay: 0s; }
+  .unit.muted:not(.walled) .unit-mute { opacity: .45; }
+  .unit:not(.walled):hover .unit-mute { opacity: .7; }
+  .unit:not(.walled) .unit-mute:hover, .unit:not(.walled) .unit-mute:focus-visible { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .unit .unit-mute:focus-visible { outline: 3px solid #fff8e6; outline-offset: 2px; }
+
+  /* Unmuting an apartment while the whole building is muted: the onboarding panel as a modal, over a dimmed page. */
+  #muteScrim { position: fixed; inset: 0; z-index: 31; background: rgba(21, 17, 29, .5); transition: opacity .2s ease, visibility 0s; }
+  #muteScrim[hidden] { display: block; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
+  #muteWarn { z-index: 32; top: max(84px, 22vh); }
+  #muteWarn .mw-actions { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-top: 4px; }
+  /* The splash's start button, smaller: orange, inked edge, a hard drop that presses in. The quiet one is a cream chip. */
+  #muteWarn .mw-btn {
+    --hi: #ffbb3a; --lo: #ff5a26; display: inline-flex; align-items: center; gap: 8px; padding: 9px 20px 8px 16px;
+    border: 4px solid var(--ink); border-radius: 999px; cursor: pointer; background: linear-gradient(180deg, var(--hi), var(--lo)); color: var(--cream);
+    font: 400 24px/1 "Bangers", Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+    -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 4px 0 var(--ink), 0 7px 12px rgba(0, 0, 0, .4);
+    transform: rotate(-1.5deg); transition: transform .12s ease, scale .15s ease, box-shadow .12s ease;
+  }
+  #muteWarn .mw-btn .ic { width: 1em; height: 1em; stroke-width: 2.5; color: var(--ink); filter: drop-shadow(1px 1px 0 var(--cream)); }
+  #muteWarn .mw-btn:hover { scale: 1.06; }
+  #muteWarn .mw-btn:active { transform: rotate(-1.5deg) translateY(3px); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 1px 0 var(--ink), 0 3px 6px rgba(0, 0, 0, .4); }
+  #muteWarn .mw-btn:focus-visible { outline: 3px solid var(--cream); outline-offset: 4px; }
+  #muteWarn .mw-btn.quiet { background: var(--cream); color: var(--ink); -webkit-text-stroke: 0; transform: rotate(1deg); }
+  #muteWarn .mw-btn.quiet:hover { background: #ffc800; }
+  #muteWarn .mw-btn.quiet:active { transform: rotate(1deg) translateY(3px); }
+
+  /* ---- Splash screen MOCKUPS (exp/splash-mockups): #splash=a|b|c ---------------------------------------- */
+  #splash {
+    --ink: #1a0f1f; --cream: #fff3d6;
+    --star: polygon(50.0% 0.0%,60.1% 12.3%,75.0% 6.7%,77.6% 22.4%,93.3% 25.0%,87.7% 39.9%,100.0% 50.0%,87.7% 60.1%,93.3% 75.0%,77.6% 77.6%,75.0% 93.3%,60.1% 87.7%,50.0% 100.0%,39.9% 87.7%,25.0% 93.3%,22.4% 77.6%,6.7% 75.0%,12.3% 60.1%,0.0% 50.0%,12.3% 39.9%,6.7% 25.0%,22.4% 22.4%,25.0% 6.7%,39.9% 12.3%);
+    position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+    padding: 24px; box-sizing: border-box; font-family: "Bangers", Impact, sans-serif; color: var(--cream);
+  }
+  #splash .sp-stack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+  /* Title: the banner state word's lettering (yellow gradient over a thick ink outline and hard shadow). */
+  /* The wordmark is split into segments so parts of it ("AI") can be sized, coloured or marked up on their own.
+     Each segment carries its own ink copy (::before) behind its gradient fill. */
+  #splash .sp-title { position: relative; z-index: 0; font-size: clamp(50px, 12vw, 150px); line-height: .9; letter-spacing: 2px; white-space: nowrap; transform: skewX(-8deg) rotate(-3deg); }
+  #splash .sp-title .seg { --rot: 0deg; --dy: 0em; position: relative; display: inline-block; }
+  /* A tilt goes on the ink copy and the fill separately, not on the segment: transforming the segment would
+     lift its ink above the neighbouring letters' fill. */
+  #splash .sp-title .seg::before, #splash .sp-title .seg > span:first-child { transform: translateY(var(--dy)) rotate(var(--rot)); transform-origin: 50% 70%; }
+  #splash .sp-title .seg::before {
+    content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; white-space: nowrap;
+    color: var(--ink); -webkit-text-stroke: .2em var(--ink); text-shadow: .07em .09em 0 var(--ink);
+  }
+  #splash .sp-title .seg > span:first-child {
+    display: inline-block; white-space: nowrap; color: transparent; -webkit-background-clip: text; background-clip: text;
+    padding: 0 .12em; margin: 0 -.12em;   /* the gradient only paints inside the box, and the glyphs lean out of it */
+    background-image: linear-gradient(180deg, #fffc9a 10%, #ffc800 60%, #ff9a00);
+  }
+  #splash .sp-title .seg.big { font-size: 1.3em; margin: 0 .02em; }
+  #splash .sp-title .seg.hot > span:first-child { background-image: linear-gradient(180deg, #ffe1c2 8%, #ff7a3a 50%, #e8322a); }
+  #splash .sp-title .seg.gap-l { margin-left: .07em; } #splash .sp-title .seg.gap-r { margin-right: .05em; }
+  /* Marker edits: EI scribbled out, AI written above it. Red marker over an ink edge, like the rest of the art. */
+  #splash .sp-title .mk { position: absolute; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #splash .sp-title .mk .edge { stroke: var(--ink); }
+  #splash .sp-title .mk .ink { stroke: #ff3b2f; }
+  #splash .sp-title .strike { left: -6%; top: 0; width: 112%; height: 100%; }
+  #splash .sp-title .hand { left: 50%; bottom: 72%; width: 1.05em; height: .8em; translate: -50% 0; rotate: -8deg; }
+  #splash .sp-title .hand-font {
+    position: absolute; left: 50%; bottom: 66%; translate: -50% 0; rotate: -9deg; z-index: 1;
+    font: 400 .74em/1 "Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive; letter-spacing: 0; color: #ff3b2f;
+    -webkit-text-stroke: .09em var(--ink); paint-order: stroke fill; text-shadow: .03em .05em 0 var(--ink);
+  }
+  #splash .sp-title.marked { margin-top: .45em; }   /* room for the handwriting above */
+  /* Pills: the banners' name-tag style. */
+  #splash .sp-tag {
+    display: inline-flex; align-items: center; gap: 8px; padding: 3px 14px 4px; border: 3px solid var(--ink); border-radius: 999px;
+    background: var(--cream); color: var(--ink); transform: rotate(-2deg);
+    font: 700 19px "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", sans-serif; font-stretch: condensed;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, .45);
+  }
+  #splash .sp-tag .ic { width: 18px; height: 18px; }
+  #splash .sp-sub { font: 600 clamp(17px, 2.2vw, 23px)/1.3 "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", sans-serif; font-stretch: condensed; color: #e8e0f0; max-width: 40ch; margin: 0; text-wrap: balance; }
+  /* The start button: the "needs you" banner's orange, inked edge, light inner ring, a hard drop that presses in. */
+  #splash .sp-btn {
+    --hi: #ffbb3a; --lo: #ff5a26; position: relative; display: inline-flex; align-items: center; gap: 12px;
+    padding: 12px clamp(18px, 5vw, 30px) 12px clamp(16px, 4vw, 24px); border: 4px solid var(--ink); border-radius: 999px; cursor: pointer;
+    background: linear-gradient(180deg, var(--hi), var(--lo)); color: var(--cream);
+    font: 400 clamp(24px, 7vw, 40px)/1 "Bangers", Impact, sans-serif; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap;
+    -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 6px 0 var(--ink), 0 10px 16px rgba(0, 0, 0, .45);
+    transform: rotate(-1.5deg); transition: transform .12s ease, scale .15s ease, rotate .15s ease, box-shadow .12s ease, filter .3s ease;
+  }
+  #splash .sp-btn .ic { width: 1em; height: 1em; stroke-width: 2.5; color: var(--ink); filter: drop-shadow(1px 1px 0 var(--cream)); }
+  /* Hover only ever grows the button, past the wobble's 1.025 peak, so the edge can't slide out from under the
+     pointer and set off a hover/unhover stutter. The ::after ring widens the hover area a little for the same reason.
+     Focus (it is focused when it turns ready) changes only the outline, never the size. */
+  #splash .sp-btn::after { content: ""; position: absolute; inset: -8px; border-radius: 999px; }
+  #splash .sp-btn:hover:not(:disabled) { scale: 1.08; }
+  #splash .sp-btn:active:not(:disabled) { scale: 1.05; transform: rotate(-1.5deg) translateY(5px); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 1px 0 var(--ink), 0 3px 6px rgba(0, 0, 0, .45); }
+  #splash .sp-btn:focus-visible { outline: 3px solid var(--cream); outline-offset: 5px; }
+  /* Still loading: the grey of the quiet starburst, and it doesn't respond yet. */
+  #splash .sp-btn:disabled { --hi: #b3adbf; --lo: #8d8799; cursor: progress; }
+  /* Once ready it pops in, then wobbles like a "needs you" banner (same swing and timing), as a first hint that
+     wobbling things want a click. It holds still under the pointer so it's easy to hit. */
+  #splash.ready .sp-btn { animation: sp-pop .45s cubic-bezier(.3, 1.8, .5, 1), sp-wobble .5s ease-in-out .45s infinite; }
+  #splash.ready .sp-btn:hover, #splash.ready .sp-btn:active { animation: none; }
+  @keyframes sp-pop { 0% { scale: 1; } 40% { scale: 1.12; } 100% { scale: 1; } }
+  @keyframes sp-wobble {   /* the banners' wobble, as offsets from the button's own tilt */
+    0%, 100% { rotate: 0deg; scale: 1; }
+    25% { rotate: 1.6deg; scale: 1.025; }
+    75% { rotate: -1.3deg; scale: 1.025; }
+  }
+
+  /* Credit line along the bottom: small and quiet. The agent logos keep their ink edges, as on the banners. */
+  #splash .sp-credit {
+    position: absolute; left: 0; right: 0; bottom: 16px; margin: 0; display: flex; justify-content: center; align-items: center; gap: 5px; flex-wrap: wrap;
+    font: 500 14px "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", sans-serif; font-stretch: condensed; color: #c9c0d6; opacity: .75;
+  }
+  #splash .sp-credit .mk-logo { display: inline-grid; place-items: center; }
+  #splash .sp-credit svg { display: block; height: 15px; width: auto; filter: drop-shadow(1px 1px 0 var(--ink)); }
+  #splash .sp-credit svg.claude { width: 18px; height: auto; image-rendering: pixelated; }
+  #splash .sp-credit .heart .ic { width: 15px; height: 15px; color: #ff5a4a; fill: #ff5a4a; vertical-align: -2px; }
+  #splash.out .sp-credit { opacity: 0; transition: opacity .2s ease; }
+
+  /* Layout groups: in the current layout (lay-0) they don't affect anything. */
+  #splash .sp-brand, #splash .sp-cta { display: contents; }
+
+  /* ---- Layout mockups (#layout=1..3) ------------------------------------------------------------------
+     Shared: group by proximity (logo + tagline tight, button + sound tight, a big gap between the two), sit
+     the whole block a little above the true centre (the optical centre), quiet the halftone behind the text
+     instead of peaking there (2 and 3 only), and demote the sound pill from a second button to a status line. */
+  #splash:is(.lay-1, .lay-2, .lay-3) .sp-stack { gap: clamp(40px, 7vh, 72px); translate: 0 -4vh; }
+  #splash:is(.lay-1, .lay-2, .lay-3) .sp-brand,
+  #splash:is(.lay-1, .lay-2, .lay-3) .sp-cta { display: flex; flex-direction: column; align-items: center; }
+  #splash:is(.lay-1, .lay-2, .lay-3) .sp-cta { gap: 28px; }   /* clears the button's hover growth and drop shadow */
+  #splash.v-a:is(.lay-2, .lay-3)::before {   /* Grouped (the default) keeps the original dots */
+    -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, transparent 35%, #000 100%); mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, transparent 35%, #000 100%);
+  }
+  #splash:is(.lay-1, .lay-2, .lay-3) .sp-cta .sp-tag {
+    background: none; border: 0; box-shadow: none; transform: none; padding: 0; color: #a99fbb; font-size: 15px; font-weight: 600; letter-spacing: .03em;
+  }
+  #splash:is(.lay-1, .lay-2, .lay-3) .sp-cta .sp-tag .ic { width: 16px; height: 16px; }
+
+  /* 1 · Grouped: the same pieces, re-spaced. Tagline one step up the type scale (logo 150 : tagline 28 :
+     button 38, roughly a perfect-fourth scale), lighter weight with a touch of tracking. */
+  #splash.lay-1 .sp-brand { gap: 18px; }
+  #splash.lay-1 .sp-sub { font-size: clamp(19px, 2.6vw, 28px); font-weight: 500; letter-spacing: .015em; color: #f1eaf7; }
+  #splash.lay-1 .sp-btn { font-size: clamp(24px, 6vw, 38px); }
+
+  /* 2 · Lockup: the tagline joins the logo as one unit, set in Bangers on the logo's own slant and tilt,
+     tracked out so it spans most of the wordmark. */
+  #splash.lay-2 .sp-brand { gap: 14px; transform: rotate(-3deg); }
+  #splash.lay-2 .sp-title { transform: skewX(-8deg); }
+  #splash.lay-2 .sp-sub {
+    transform: skewX(-8deg); font: 400 clamp(15px, 2.3vw, 27px)/1.15 "Bangers", Impact, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--cream); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 2px 3px 0 var(--ink); max-width: min(100%, 90vw); text-wrap: balance;
+  }
+  #splash.lay-2 .sp-btn { font-size: clamp(24px, 6vw, 38px); }
+
+  /* 3 · Caption: the tagline becomes a comic caption box tucked under the logo, overlapping its bottom edge;
+     the button gets a little more presence. */
+  #splash.lay-3 .sp-brand { gap: 0; }
+  #splash.lay-3 .sp-sub {
+    position: relative; z-index: 1; margin-top: -.5em; padding: 8px 18px 6px; border: 4px solid var(--ink); background: #fff3a0; color: var(--ink);
+    font: 400 clamp(15px, 2.4vw, 26px)/1.1 "Bangers", Impact, sans-serif; letter-spacing: .06em; text-transform: uppercase; max-width: min(100%, 80vw); text-wrap: balance;
+    transform: rotate(-2deg) translateX(8%); box-shadow: 5px 6px 0 var(--ink);
+  }
+  #splash.lay-3 .sp-btn { font-size: clamp(26px, 6.5vw, 44px); padding-top: 14px; padding-bottom: 14px; }
+
+  /* A · Cover: a full comic cover. Dark purple, halftone dots fading out from the middle. */
+  #splash.v-a { background: radial-gradient(ellipse at 50% 42%, #4b4560, #2a2538 55%, #15111d); transition: transform .7s cubic-bezier(.7, 0, .3, 1); }
+  #splash.v-a::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .12) 1.6px, transparent 2.2px) 0 0 / 9px 9px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 10%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 45%, #000 10%, transparent 70%);
+  }
+  #splash.v-a.out { transform: translateY(-105%); }   /* the cover lifts like a curtain */
+
+  /* B · Caption panel: the building shows, blurred and dimmed, behind a single comic panel. */
+  #splash.v-b { background: rgba(21, 17, 29, .55); -webkit-backdrop-filter: blur(14px) saturate(.7); backdrop-filter: blur(14px) saturate(.7); transition: opacity .45s ease .15s, backdrop-filter .45s ease .15s; }
+  #splash.v-b .sp-panel {
+    position: relative; width: min(560px, 100%); box-sizing: border-box; padding: 64px clamp(16px, 5vw, 32px) 34px;
+    border: 4px solid var(--ink); border-radius: 18px; transform: rotate(-1deg);
+    background: linear-gradient(180deg, #4b4560, #2a2538);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 3px 4px rgba(0, 0, 0, .45), 0 14px 30px rgba(0, 0, 0, .5);
+    transition: transform .4s cubic-bezier(.5, -0.4, .7, .4), opacity .35s ease;
+  }
+  #splash.v-b .sp-panel::before {
+    content: ""; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .13) 1.3px, transparent 1.8px) 0 0 / 7px 7px;
+    -webkit-mask-image: linear-gradient(160deg, #000, transparent 70%); mask-image: linear-gradient(160deg, #000, transparent 70%);
+  }
+  #splash.v-b .sp-title { font-size: clamp(52px, 10vw, 96px); }
+  /* The classic comic caption box, pinned over the panel's top-left edge. */
+  #splash .sp-caption {
+    position: absolute; left: -14px; top: -20px; padding: 8px 16px 6px; border: 4px solid var(--ink);
+    background: #fff3a0; color: var(--ink); white-space: nowrap; font: 400 clamp(15px, 5vw, 24px)/1 "Bangers", Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase;
+    transform: rotate(-3deg); box-shadow: 4px 5px 0 var(--ink);
+  }
+  #splash.v-b.out { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
+  #splash.v-b.out .sp-panel { transform: rotate(-6deg) scale(.6); opacity: 0; }
+
+  /* C · Starburst: the button is a giant starburst on comic speed lines. */
+  #splash.v-c {
+    background:
+      repeating-conic-gradient(from 0deg at 50% 58%, rgba(255, 200, 0, .07) 0deg 4deg, transparent 4deg 12deg),
+      radial-gradient(ellipse at 50% 58%, #3a2c22, #1b1411 65%);
+    transition: opacity .5s ease .2s;
+  }
+  #splash.v-c::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 200, 0, .16) 1.8px, transparent 2.4px) 0 0 / 10px 10px;
+    -webkit-mask-image: radial-gradient(circle at 50% 58%, transparent 12%, #000 30%, transparent 75%); mask-image: radial-gradient(circle at 50% 58%, transparent 12%, #000 30%, transparent 75%);
+  }
+  #splash.v-c .sp-title { font-size: clamp(48px, 9vw, 104px); }
+  #splash .sp-burst {
+    position: relative; z-index: 0; width: clamp(220px, 34vmin, 320px); aspect-ratio: 1; border: 0; padding: 0; background: none; cursor: pointer;
+    display: grid; place-items: center; color: var(--cream); transition: transform .15s ease;
+    font: 400 clamp(48px, 8vmin, 72px)/1 "Bangers", Impact, sans-serif; letter-spacing: 2px; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill;
+    text-shadow: 3px 4px 0 var(--ink);
+  }
+  #splash .sp-burst::before, #splash .sp-burst::after { content: ""; position: absolute; clip-path: var(--star); z-index: -1; animation: sp-spin 24s linear infinite; }
+  #splash .sp-burst::before { inset: 0; background: var(--ink); }
+  #splash .sp-burst::after { inset: 9px; background: radial-gradient(circle at 45% 40%, #fffc9a, #ffc800 45%, #ff5a26); transition: filter .3s ease; }
+  #splash .sp-burst .lbl { transform: rotate(-8deg); }
+  #splash .sp-burst:hover:not(:disabled), #splash .sp-burst:focus-visible { transform: scale(1.07) rotate(3deg); }
+  #splash .sp-burst:active:not(:disabled) { transform: scale(.96); }
+  #splash .sp-burst:focus-visible { outline: none; }
+  #splash .sp-burst:focus-visible::before { background: var(--cream); }
+  #splash .sp-burst:disabled { cursor: progress; }
+  #splash .sp-burst:disabled::after { filter: grayscale(1) brightness(.75); }
+  #splash.ready .sp-burst { animation: sp-pop .5s cubic-bezier(.3, 1.8, .5, 1); }
+  @keyframes sp-spin { to { rotate: 360deg; } }
+  #splash.v-c.out { opacity: 0; }
+  #splash.v-c.out .sp-burst { transform: scale(9); transition: transform .6s cubic-bezier(.6, 0, .9, .5); }
+  #splash.v-c.out .sp-stack > :not(.sp-burst) { opacity: 0; transition: opacity .2s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #splash, #splash * { animation: none !important; }
+    #splash.out, #splash.out * { transition: opacity .3s ease !important; transform: none !important; }
+    #splash.v-a.out { opacity: 0; }
+  }
+  /* Mockup-only picker. */
+  #spPick { position: fixed; left: 12px; bottom: 12px; z-index: 101; display: flex; gap: 6px; padding: 6px; border-radius: 8px; background: rgba(20, 14, 28, .86); font: 12px ui-sans-serif, system-ui, sans-serif; }
+  #spPick button { font: inherit; padding: 4px 10px; border-radius: 5px; border: 1px solid #6a5f7a; background: #2e2440; color: #e8e4ee; cursor: pointer; }
+  #spPick button.on { background: #ffc800; color: #1a0f1f; border-color: #ffc800; }
+</style>
+</head>
+<body>
+<div id="splash" class="v-a"></div>   <!-- shell only: covers the first paint until the script fills it in -->
+<img id="backdrop" src="/assets/city-backdrop-1b.png" alt="">
+<canvas id="birds"></canvas>
+<div id="tester">
+  <div id="soundCtl">
+    <button id="soundTog" class="tog" title="Unmute apartment sounds" aria-pressed="false"></button>
+    <div id="volPop"><div class="vol-card"><input id="volSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Volume" orient="vertical"></div></div>
+  </div>
+</div>
+<nav id="minimap" aria-label="Apartments" hidden>
+  <button class="mm-head" id="mmHead" aria-expanded="true" title="Collapse or expand the apartment navigator">
+    <span class="chev-slot"></span>
+    <span class="mm-title" data-t="Floors"><span>Floors</span></span>
+    <span class="mm-count" id="mmCount" title="Apartments that need you">0</span>
+  </button>
+  <div class="mm-body" id="mmBody"></div>
+</nav>
+<section id="onboard" role="dialog" aria-labelledby="obTitle" hidden>
+  <div class="ob-cap" aria-hidden="true">Hmm…</div>
+  <button class="ob-close" id="obClose" title="Dismiss" aria-label="Dismiss"></button>
+  <h2 id="obTitle" data-t="Your agents are off the clock"><span>Your agents are off the clock</span></h2>
+  <p>Get them working by starting a chat session in any of these apps:</p>
+  <ul id="obApps"></ul>
+  <p class="ob-hint">Started one and nobody showed up? Connect the apps once, from this repo: <code>node setup.js all --write</code></p>
+</section>
+<div id="muteScrim" hidden></div>
+<section id="muteWarn" role="alertdialog" aria-modal="true" aria-labelledby="mwTitle" aria-describedby="mwText" hidden>
+  <div class="ob-cap" aria-hidden="true">Shh!</div>
+  <button class="ob-close" id="mwClose" title="Dismiss" aria-label="Dismiss"></button>
+  <h2 id="mwTitle" data-t="The whole building is muted"><span>The whole building is muted</span></h2>
+  <p id="mwText">This apartment is unmuted now, but you won't hear it until the building's sound is back on.</p>
+  <div class="mw-actions">
+    <button class="mw-btn" id="mwSound"></button>
+    <button class="mw-btn quiet" id="mwKeep">Keep it quiet</button>
+  </div>
+</section>
+<div id="stage">
+  <div id="building">
+    <img class="rooftop" src="/assets/building_rooftop.png" alt="">
+    <img id="roofClosed" class="on" src="/assets/rooftop_closed.png" alt="">
+    <div id="units"></div>
+    <div id="closed"></div>
+    <div id="caps"></div>
+    <div id="overlays"></div>
+    <div id="dismissers"></div>
+  </div>
+</div>
+<canvas id="smoke"></canvas>
+
+<script>
+const BUILDING_W = 1312, ROOF_H = 764, UNIT_H = 661;
+const SIDE_MARGIN = 220;     // breathing room either side of the building
+const MIN_SCROLL = 240;      // the page always scrolls at least this far (px)
+const PARALLAX = 0.3;        // backdrop moves at 30% of scroll speed
+const MAX_UNITS = 40;
+// The available apartment scenes (apartment-assets/<room>/), in a fixed order (fallback colours, loading).
+// Replaced at startup by the list in apartment-assets/building.json, minus any room that fails to load
+// (see the loader near the end); this built-in list is only used until then, or if that file can't be read.
+const ROOM_ORDER = ['cozy-loft', 'plant-flat', 'neon-dj'];
+const shuffled = (list) => {
+  const r = [...list];
+  for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+};
+// The same scenes shuffled once per page load. A new apartment gets the scene in use least, earliest first
+// in this order, so each reload hands the scenes out in a different order.
+// #rooms=neon-dj,cozy-loft uses only those scenes, in that order, so a screen recording
+// gets the same scenes every take. Rooms listed that don't exist are skipped.
+const PINNED_ROOMS = (new URLSearchParams(location.hash.slice(1)).get('rooms') || '').split(',').filter(Boolean);
+const roomOrder = (list) => {
+  const pinned = PINNED_ROOMS.filter((r) => list.includes(r));
+  return pinned.length ? pinned : shuffled(list);
+};
+const ROOMS = roomOrder(ROOM_ORDER);
+const pickRoom = () => ROOMS.reduce((a, b) => (clips.filter((c) => c.room === b).length
+  < clips.filter((c) => c.room === a).length ? b : a));
+const MIN_UNITS = 1;         // the building always shows at least one (empty) apartment
+const clips = [{ room: ROOMS[0] }]; // the apartments currently shown, top to bottom
+
+let masterVol = 0.5;        // user's volume slider (0-1; 50% until they change it, then saved), multiplied into every apartment's distance gain
+let splashVol = 0;          // 0 while the splash is up, faded to 1 as it leaves (see fadeInSound); multiplies into masterVol
+let audioLocked = false;   // sound is on but the browser hasn't allowed audio yet (no user gesture since load)
+let soundOn = false;       // apartments start muted (browsers block unmuted autoplay anyway)
+const units = document.getElementById('units');
+
+// ---- Apartment animation ------------------------------------------------
+// Each apartment is driven by a small player: it has a wished-for state (away / working / needs-you,
+// from the manifest) and chains the room's clips so the resident always moves between poses through the
+// right transition (enter, attention-in, attention-out, leave). Two stacked videos crossfade at each cut,
+// the next clip being chosen and preloaded just before the current one ends.
+// Server state -> what the apartment wishes to show. A finished session idles (the manifest's "idle" state:
+// whatever suits the room; a room with no idle clips has the resident wait out the idle time away). No session at all is "closed": the resident has gone home and the window is a blank wall.
+const STATE_MAP = { thinking: 'working', working: 'working', 'needs-you': 'needs-you', done: 'idle' };
+const WALLS = 3;         // closed_top_N / cap_N (N = 1..3): three closed-floor variants; floor n uses variant n % 3
+const CAP_H = 121;       // height of the pipe band at the bottom of every floor (and of the rooftop)
+const XFADE = 0.15;      // seconds of crossfade at each cut
+const PRIME_AT = 1.0;    // seconds before a clip ends that we choose and preload the next one
+const rooms = {};        // room -> { manifest, urls: { clipName: blobUrl } }, filled by loadRoom()
+
+// Distance attenuation: each apartment is a point source at its centre and the listener sits at the centre of
+// the viewport. Distance is measured in apartment heights, so it doesn't change with the window's scale.
+// Amplitude follows the inverse distance law (what a point source does in open air: -6 dB per doubling of
+// distance): full volume within REF_DIST, then REF_DIST / distance. Past CUTOFF_DIST the sound fades out over
+// a few more apartments instead of lingering forever, as air and walls would swallow it.
+const REF_DIST = 0.5;     // apartment heights; closer than this is full volume (an apartment centred on screen)
+const CUTOFF_DIST = 5;    // apartment heights; the fade to silence starts here...
+const CUTOFF_FADE = 2;    // ...and is complete this much further out
+function distanceGain(d) {
+  const g = REF_DIST / Math.max(d, REF_DIST);
+  const tail = Math.min(1, Math.max(0, (CUTOFF_DIST + CUTOFF_FADE - d) / CUTOFF_FADE));
+  return g * tail;
+}
+
+async function loadRoom(room) {
+  const manifest = await (await fetch(`/apartment-assets/${room}/manifest.json`)).json();
+  const urls = {};
+  await Promise.all(Object.entries(manifest.clips).map(async ([name, c]) => {
+    urls[name] = URL.createObjectURL(await (await fetch(`/apartment-assets/${room}/${c.file}`)).blob());
+  }));
+  rooms[room] = { manifest, urls };
+}
+
+// Shortest chain of one-shot clips that takes the resident from one pose to another.
+function route(manifest, from, to) {
+  if (from === to) return [];
+  const edges = Object.entries(manifest.clips).filter(([, c]) => !c.loop);
+  const seen = new Set([from]);
+  const queue = [[from, []]];
+  while (queue.length) {
+    const [pose, path] = queue.shift();
+    for (const [name, c] of edges) {
+      if (c.from !== pose || seen.has(c.to)) continue;
+      const next = [...path, name];
+      if (c.to === to) return next;
+      seen.add(c.to);
+      queue.push([c.to, next]);
+    }
+  }
+  return null;
+}
+
+class Player {
+  constructor(unit, room) {
+    this.unit = unit; this.wall = unit.querySelector('.closed');
+    this.walled = null;                   // last wall state put on the unit as .walled (hides the mute button)
+    this.m = rooms[room].manifest; this.urls = rooms[room].urls;
+    this.desired = 'closed';
+    this.wallOn = true;
+    this.cur = this.m.states.away.loop;   // clip now playing
+    this.primed = null;                   // clip preloaded on the hidden video
+    this.backReady = false; this.swapping = false; this.waitThen = false;
+    const mk = () => {
+      const v = document.createElement('video');
+      v.muted = this.silent(); v.playsInline = true; v.preload = 'auto';
+      unit.insertBefore(v, unit.querySelector('img'));
+      return v;
+    };
+    this.front = mk(); this.back = mk();
+    unitMuteControls(unit);
+    for (const v of [this.front, this.back]) {
+      v.addEventListener('ended', () => { if (v === this.front) this.swap(true); });
+      v.addEventListener('canplay', () => { if (v === this.back) this.backReady = true; });
+    }
+    this.front.src = this.urls[this.cur];
+    this.front.classList.add('on');
+    this.front.play().catch(e => { if (e.name === 'NotAllowedError') autoplayBlocked(); });
+    this.tick = this.tick.bind(this);
+    requestAnimationFrame(this.tick);
+  }
+  // Wishes: 'closed' (home, window walled over), 'idle', 'working', 'needs-you'. Each names a manifest state.
+  stateKey(d = this.desired) { return d === 'closed' ? 'away' : d === 'idle' && !this.m.states.idle ? 'away' : d; }
+  setState(s) {
+    const was = this.desired;
+    this.desired = s === 'closed' || s === 'idle' || this.m.states[s] ? s : 'closed';
+    // Someone is moving into a walled-up apartment: don't wait out the empty-room loop, cut straight to their entrance.
+    if (was === 'closed' && this.desired !== 'closed' && !this.swapping && this.cur === this.m.states.away.loop) {
+      this.prime(); this.waitThen = true;
+    }
+  }
+  setMuted(muted) { this.front.muted = muted; this.back.muted = muted; }
+  // Silent when the whole building is muted, audio is still locked, or this apartment is muted on its own.
+  silent() { return !soundOn || audioLocked || this.unit.classList.contains('muted'); }
+  // Volume from how far this apartment's centre is from the centre of the viewport.
+  updateVolume() {
+    const r = this.unit.getBoundingClientRect();
+    if (!r.height) return;
+    const dx = r.left + r.width / 2 - document.documentElement.clientWidth / 2;
+    const dy = r.top + r.height / 2 - innerHeight / 2;
+    const g = distanceGain(Math.hypot(dx, dy) / r.height) * masterVol * splashVol;
+    if (g !== this.gain) { this.gain = g; this.front.volume = g; this.back.volume = g; }
+  }
+
+  // What should play after the current clip ends? Always judged against the latest wish.
+  decideNext() {
+    const target = this.m.states[this.stateKey()];
+    const pose = this.m.clips[this.cur].to;
+    if (pose === target.pose) return target.loop;
+    const path = route(this.m, pose, target.pose);
+    return path && path.length ? path[0] : target.loop;
+  }
+  prime() {
+    this.primed = this.decideNext();
+    this.backReady = false;
+    this.back.pause();
+    this.back.src = this.urls[this.primed];
+    this.back.muted = this.silent();
+    this.back.load();
+  }
+  swap(force = false) {
+    if (this.swapping) return;
+    if (this.primed !== this.decideNext()) this.prime();   // the wish changed since we primed
+    if (!this.backReady) { if (force) this.waitThen = true; return; }
+    this.swapping = true;
+    const old = this.front, next = this.back;
+    next.currentTime = 0;
+    next.play().catch(() => {});
+    next.classList.add('on');
+    setTimeout(() => {
+      old.classList.remove('on'); old.pause();
+      this.front = next; this.back = old;
+      this.cur = this.primed; this.primed = null; this.backReady = false;
+      this.swapping = false;
+    }, force ? 0 : XFADE * 1000);
+  }
+  tick() {
+    if (!this.unit.isConnected) return;   // the apartment was removed
+    // The wall stays up while the empty-room loop restarts itself (a swap from the loop into the same loop).
+    const showing = this.swapping ? this.primed : this.cur;
+    this.wallOn = this.desired === 'closed' && showing === this.m.states.away.loop;
+    this.wall.classList.toggle('on', this.wallOn);
+    if (this.unit.capEl) this.unit.capEl.classList.toggle('on', this.wallOn);   // cover the pipes above a closed apartment
+    if (this.walled !== this.wallOn) { this.walled = this.wallOn; this.unit.classList.toggle('walled', this.wallOn); }
+    if (soundOn) this.updateVolume();
+    if (!this.swapping) {
+      // A loop that should simply go on loops natively on the same video: no swap, so no seam (Safari shows
+      // a visible pause when a freshly loaded video starts). Once the wish changes, it plays out and swaps.
+      const loopOn = !this.waitThen && this.m.clips[this.cur].loop && this.decideNext() === this.cur;
+      if (this.front.loop !== loopOn) this.front.loop = loopOn;
+      // canplay can be missed or come late (Safari); a decoded first frame is enough to start from a blob.
+      if (this.primed !== null && !this.backReady && this.back.readyState >= 2) this.backReady = true;
+      const left = (this.front.duration || Infinity) - this.front.currentTime;
+      if (!loopOn) {
+        if (this.primed === null && left <= PRIME_AT) this.prime();
+        if (this.primed !== null && left <= XFADE) this.swap();
+        if (this.front.ended) this.waitThen = true;   // in case 'ended' came while it was looping, or was missed
+        if (this.waitThen && this.backReady) { this.waitThen = false; this.swap(true); }
+      }
+      this.watchdog();
+    }
+    requestAnimationFrame(this.tick);
+  }
+  // Chrome can pause a playing video on its own (power saving while the window is hidden or covered, or a
+  // play() interrupted by that), and then that apartment would freeze for good. Restart it when we see it.
+  watchdog() {
+    const v = this.front, now = performance.now();
+    if (!v.paused || v.ended || document.hidden || now - (this.revivedAt || 0) < 500) return;
+    this.revivedAt = now;
+    v.play().catch(e => { if (e.name === 'NotAllowedError') autoplayBlocked(); });
+  }
+}
+
+// The unit is just the frame; its Player is attached once the room's clips have loaded.
+// A floor with its window walled over. The wall variant follows the floor's position, so the closed
+// floors stacked below the last apartment carry on the same pattern and an apartment added there looks identical.
+// With `own`, the floor's pipe band is covered too (floors below the last apartment have nothing under them).
+function closedUnit(floor, own = false) {
+  const n = (floor % WALLS) + 1;
+  const d = document.createElement('div');
+  d.className = 'unit';
+  d.innerHTML = `<img src="/assets/building_unit.png" alt=""><img class="closed on" src="/assets/closed_top_${n}.png" alt="">`
+    + (own ? `<img class="band" src="/assets/cap_${n}.png" alt="">` : '');
+  return d;
+}
+function makeUnit({ room }, floor) {
+  const d = closedUnit(floor);
+  d.dataset.room = room;
+  if (rooms[room]) d.player = new Player(d, room);
+  return d;
+}
+clips.forEach((c, i) => units.appendChild(makeUnit(c, i)));
+
+// ---- Info panels --------------------------------------------------------
+// Icons are Lucide (https://lucide.dev, ISC licence), inlined so the page needs no network.
+const ICONS = {
+  "moon": '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />',
+  "circle-check": '<circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" />',
+  "brain": '<path d="M12 18V5" /><path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4" /><path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294" /><path d="M17.996 5.125a4 4 0 012.526 5.77" /><path d="M18 18a4 4 0 002-7.465" /><path d="M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517" /><path d="M6 18a4 4 0 01-2-7.465" /><path d="M6.004 5.125a4 4 0 00-2.526 5.77" />',
+  "keyboard": '<path d="M10 8h.01" /><path d="M12 12h.01" /><path d="M14 8h.01" /><path d="M16 12h.01" /><path d="M18 8h.01" /><path d="M6 8h.01" /><path d="M7 16h10" /><path d="M8 12h.01" /><rect width="20" height="16" x="2" y="4" rx="2" />',
+  "bell-ring": '<path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M22 8c0-2.3-.8-4.3-2-6" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /><path d="M4 2C2.8 3.7 2 5.7 2 8" />',
+  "file-text": '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />',
+  "file-pen": '<path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z" />',
+  "pencil": '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />',
+  "terminal": '<path d="M12 19h8" /><path d="m4 17 6-6-6-6" />',
+  "search": '<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />',
+  "folder-search": '<path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1" /><path d="m21 21-1.9-1.9" /><circle cx="17" cy="17" r="3" />',
+  "globe": '<circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />',
+  "bot": '<path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" />',
+  "plug": '<path d="M12 22v-5" /><path d="M15 8V2" /><path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" /><path d="M9 8V2" />',
+  "wrench": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" />',
+  "clock": '<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />',
+  "x": '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+  "monitor": '<rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" />',
+  "code": '<path d="m16 18 6-6-6-6" /><path d="m8 6-6 6 6 6" />',
+  "panel-top": '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" />',
+  "volume-2": '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /><path d="M16 9a5 5 0 0 1 0 6" /><path d="M19.364 18.364a9 9 0 0 0 0-12.728" />',
+  "volume-1": '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /><path d="M16 9a5 5 0 0 1 0 6" />',
+  "chevron-down": '<path d="m6 9 6 6 6-6" />',
+  "volume-x": '<path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" /><path d="m16.5 14.5 5-5" /><path d="m16.5 9.5 5 5" />',
+};
+const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+const STATE_ICON = { idle: 'moon', done: 'circle-check', thinking: 'brain', working: 'keyboard', 'needs-you': 'bell-ring' };
+const STATE_LABEL = { idle: 'Idle', done: 'Done', thinking: 'Thinking', working: 'Working', 'needs-you': 'Needs you' };
+// Agent logos, shown left of the state word. Kiro's ghost is from Kiro.app's own icon (ink outline added); Clawd is redrawn on
+// his 12x8 pixel grid. The server prefixes Kiro session ids with "kiro:"; everything else is Claude Code.
+const AGENT_LOGO = {
+  kiro: `<svg class="kiro" viewBox="255 206 513 611" aria-label="Kiro"><path d="M372.822 663.777c-57.019 126.269 64.427 157.966 154.004 84.065 26.356 82.859 125.063 21.016 160.55-43.238 78.035-141.601 46.511-285.958 38.414-315.759-55.468-203.099-332.813-203.444-380.53 1.033-11.197 35.831-11.369 76.485-17.571 118.69-3.1 21.36-5.512 34.969-13.609 57.364-4.823 12.919-11.197 24.289-21.532 43.582-15.849 29.974-9.13 87.682 72.867 57.709l7.752-3.446h-.345Z" fill="#fff" stroke="#1a0f1f" stroke-width="44" stroke-linejoin="round" paint-order="stroke"/><path d="M537.506 476.873c-22.738 0-26.184-27.218-26.184-43.411 0-14.642 2.584-26.184 7.58-33.591 4.306-6.546 10.68-9.819 18.604-9.819 7.924 0 14.815 3.273 19.638 9.991 5.513 7.58 8.441 19.122 8.441 33.419 0 27.218-10.508 43.411-27.906 43.411h-.173ZM631.045 476.873c-22.738 0-26.184-27.218-26.184-43.411 0-14.642 2.584-26.184 7.58-33.591 4.307-6.546 10.68-9.819 18.604-9.819 7.925 0 14.815 3.273 19.638 9.991 5.513 7.58 8.441 19.122 8.441 33.419 0 27.218-10.508 43.411-27.906 43.411h-.173Z" fill="#1a0f1f"/></svg>`,
+  claude: '<svg class="claude" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-label="Claude Code"><path fill="#d97757" d="M2 0h8v2h2v2h-2v2H2V4H0V2h2zM2 6h1v2H2zM4 6h1v2H4zM7 6h1v2H7zM9 6h1v2H9z"/><path fill="#1a0f1f" d="M3 1h1v1H3zM8 1h1v1H8z"/></svg>',
+};
+const agentOf = (s) => String(s.id).startsWith('kiro:') ? 'kiro' : 'claude';
+const TOOL_ICON = {
+  Read: 'file-text', Write: 'file-pen', Edit: 'pencil', MultiEdit: 'pencil', NotebookEdit: 'pencil',
+  Bash: 'terminal', Grep: 'search', Glob: 'folder-search', WebFetch: 'globe', WebSearch: 'globe',
+  Task: 'bot', Agent: 'bot',
+};
+const toolIcon = (t) => TOOL_ICON[t] || (String(t).startsWith('mcp__') ? 'plug' : 'wrench');
+
+// The dark pipe band sits in the bottom ~115px of the slab above each window
+// (the roof's bottom for the first apartment). The panel fills most of it.
+const INFO_TOP = 70;         // callout top, px above the apartment's window; the callout is 84px tall, so it dips ~14px into the apartment below to tie it to that room
+// Fallback colours for a room whose manifest has no "banner": one per room in order of first appearance, cycling.
+const ROOM_COLORS = [['#6fb6ff', '#2f63d6'], ['#5eeaa8', '#16996a'], ['#ff6cb8', '#bb2a86'], ['#b891ff', '#6a3fc4'], ['#4fe3ea', '#138fa6']];
+// Each room's manifest supplies its banner colours ("banner": {hi, lo}) and head crop ("head"), chosen when the apartment was built.
+const roomMeta = {};
+const roomColors = (room) => {
+  const b = roomMeta[room] && roomMeta[room].banner;
+  return b ? [b.hi, b.lo] : ROOM_COLORS[ROOM_ORDER.indexOf(room) % ROOM_COLORS.length];
+};
+const roomHead = (room) => {
+  const m = roomMeta[room];
+  return `/apartment-assets/${room}/${m && m.head ? m.head : 'keyframes/k_working.' + (SEED_EXT[room] || 'png')}`;
+};
+const overlays = document.getElementById('overlays');
+let sessions = [];           // live sessions by apartment: apartment i shows sessions[i] (undefined = empty)
+const slots = clips.map(() => null);   // slots[i] = id of the session living in apartment i; a session keeps its apartment
+
+function makeInfo(room) {
+  const d = document.createElement('div');
+  d.className = 'info';
+  const [hi, lo] = roomColors(room);
+  d.style.setProperty('--room-hi', hi); d.style.setProperty('--room-lo', lo);
+  d.innerHTML = `<div class="tag"></div>
+    <div class="app"></div>
+    <div class="state"><span></span></div>
+    <div class="rule"></div>
+    <div class="detail">
+      <div class="now"><span class="nic burst"></span><span class="txt"></span>
+        <span class="think"><span class="qs"><span class="q">?</span><span class="q">?</span><span class="q">?</span></span></span></div>
+    </div>
+    <div class="stats">
+      <span class="stat" data-k="tools">${icon('wrench')}<b></b></span>
+      <span class="stat" data-k="subs">${icon('bot')}<b></b></span>
+      <span class="stat" data-k="age">${icon('clock')}<b></b></span>
+    </div>`;
+  return d;
+}
+const ago = (ms) => { const m = Math.floor(ms / 60000); return m < 1 ? '<1m' : m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; };
+
+function renderInfo(d, s) {
+  d.classList.toggle('show', !!s);
+  if (!s) return;
+  const real = STATE_ICON[s.state] ? s.state : 'idle';
+  // A think that ends in an action or a question gets its "!" (not a hop between tools, nor a finished turn),
+  // and the banner holds at "Thinking" until it has played out.
+  const prev = d._prev; d._prev = { id: s.id, st: real };
+  if (prev && prev.id === s.id && prev.st === 'thinking' && (real === 'working' || real === 'needs-you')
+    && Date.now() - (s.thinkingSince || 0) >= BANG_MIN_MS) bang(d, s.id);
+  const holding = d._hold && d._hold.id === s.id && real !== 'thinking';
+  if (!holding) d._hold = null;
+  const st = holding ? 'thinking' : real;
+  d.className = `info show s-${st}` + (holding ? ' banging' : '');
+  const tag = d.querySelector('.tag');
+  // The session title (as the Claude desktop app lists it) is what the user searches for; fall back to the folder name.
+  // Both: the folder name first (dimmer), then the session title in bold (or, with no title yet, the short id).
+  tag.replaceChildren();
+  const addTagPart = (cls, text) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; tag.append(e); };
+  addTagPart('t-dir', s.name);
+  addTagPart('t-title', s.title || '#' + String(s.id).slice(-6));
+  tag.title = `${s.title || s.name}\n${s.cwd || ''}\n#${String(s.id).slice(-6)}`;
+  const agent = agentOf(s), app = d.querySelector('.app');
+  if (app.dataset.agent !== agent) { app.dataset.agent = agent; app.innerHTML = AGENT_LOGO[agent]; }
+  d.querySelector('.state').dataset.t = STATE_LABEL[st];
+  d.querySelector('.state span').textContent = STATE_LABEL[st];
+  d.querySelector('.nic').innerHTML = s.tool ? icon(toolIcon(s.tool)) : '';
+  d.querySelector('.txt').textContent = s.detail || '';
+  d.querySelector('[data-k=tools]').title = 'Tool calls';
+  d.querySelector('[data-k=tools] b').textContent = s.tools;
+  const subs = d.querySelector('[data-k=subs]');
+  subs.title = 'Helpers running';
+  subs.style.display = s.subagents ? '' : 'none';
+  subs.querySelector('b').textContent = s.subagents;
+  d.querySelector('[data-k=age]').title = 'Session length';
+  d.querySelector('[data-k=age] b').textContent = ago(Date.now() - s.startedAt);
+}
+const BANG_MIN_MS = 1200;   // thinks shorter than this end without a "!"
+const BANG_MS = 500;        // the "!" animation's length (keep in step with .bang in the CSS)
+function bang(d, id) {
+  const qs = d.querySelector('.qs');
+  qs.querySelector('.bang')?.remove();
+  const b = document.createElement('span');
+  b.className = 'bang'; b.textContent = '!';
+  b.addEventListener('animationend', () => b.remove());
+  qs.append(b);
+  clearTimeout(d._holdTimer);
+  d._hold = { id };
+  d._holdTimer = setTimeout(() => {
+    if (!d._hold) return;
+    d._hold = null;
+    renderInfo(d, sessions[[...overlays.children].indexOf(d)]);
+    // Then the new state arrives: the tool icon pops in and its text fades up.
+    d.querySelector('.txt').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+    d.querySelector('.burst').animate([{ scale: '0' }, { scale: '1.12', offset: .6 }, { scale: '1' }], { duration: 300, easing: 'ease-out' });
+  }, BANG_MS);
+}
+// Clicking a callout, in any state, brings that session's app forward (Claude, Kiro IDE, or the terminal a CLI
+// runs in; the server falls back to claude://code). There is no documented link to a specific session,
+// so the callout's name and #id say which one to pick.
+overlays.addEventListener('click', (e) => {
+  const d = e.target.closest('.info.show');
+  const s = d && sessions[[...overlays.children].indexOf(d)];
+  if (s) fetch('/focus-app', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: s.id }) });
+});
+// Dismiss a "needs you" callout: tell the server this session is done.
+const dismissers = document.getElementById('dismissers');
+dismissers.addEventListener('click', (e) => {
+  const b = e.target.closest('.dismiss');
+  if (!b) return;
+  const s = sessions[[...dismissers.children].indexOf(b)];
+  if (s) fetch('/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: s.id }) });
+});
+// One button per apartment, kept in step with the callouts: same row, shown only while that session needs you.
+function renderDismissers() {
+  while (dismissers.children.length < clips.length) {
+    const b = document.createElement('button');
+    b.className = 'dismiss'; b.title = "Dismiss: I'm done with this session"; b.setAttribute('aria-label', 'Dismiss');
+    b.innerHTML = icon('x');
+    dismissers.appendChild(b);
+  }
+  while (dismissers.children.length > clips.length) dismissers.lastElementChild.remove();
+  [...dismissers.children].forEach((b, i) => {
+    b.style.top = ROOF_H + i * UNIT_H - INFO_TOP + 16 + 'px';   // vertically centred on the 84px callout (52px button)
+    b.dataset.side = i % 2 === 0 ? 'left' : 'right';
+    // Shown while the session needs you (dismiss it) or is done (skip the idle wait and close the apartment now).
+    const st = sessions[i] && sessions[i].state;
+    b.classList.toggle('show', st === 'needs-you' || st === 'done');
+    b.title = st === 'done' ? 'Close this apartment now' : "Dismiss: I'm done with this session";
+  });
+}
+function renderInfos() { [...overlays.children].forEach((d, i) => renderInfo(d, sessions[i])); renderDismissers(); renderMinimap(); }
+
+// ---- Minimap --------------------------------------------------------------
+const SEED_EXT = { 'cozy-loft': 'webp', 'plant-flat': 'webp', 'neon-dj': 'png' };   // each room's starting image, apartment-assets/<room>/keyframes/k_working.<ext>
+const minimap = document.getElementById('minimap');
+const mmBody = document.getElementById('mmBody'), mmCount = document.getElementById('mmCount'), mmHead = document.getElementById('mmHead');
+mmHead.querySelector('.chev-slot').outerHTML = icon('chevron-down').replace('class="ic"', 'class="ic chev"');
+function setMinimapCollapsed(c) {
+  minimap.classList.toggle('collapsed', c);
+  mmHead.setAttribute('aria-expanded', !c);
+}
+mmHead.onclick = () => setMinimapCollapsed(!minimap.classList.contains('collapsed'));
+setMinimapCollapsed(true);   // always starts collapsed; the choice isn't remembered between visits
+const mmCells = () => [...mmBody.querySelectorAll('.cell')];
+const BASE_TITLE = document.title;
+function renderMinimap() {
+  minimap.hidden = !clips.length;
+  // One cell per apartment; rebuild only when the apartment count changes.
+  if (mmBody.children.length !== clips.length) {
+    mmBody.replaceChildren();
+    clips.forEach((c, i) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const num = document.createElement('span');
+      num.className = 'num'; num.textContent = i + 1; num.dataset.n = i + 1; num.setAttribute('aria-hidden', 'true');
+      const b = document.createElement('button');
+      b.className = 'cell';
+      const [hi, lo] = roomColors(c.room);
+      b.style.setProperty('--room-hi', hi); b.style.setProperty('--room-lo', lo);
+      b.innerHTML = `<img src="${roomHead(c.room)}" alt="" draggable="false">`;
+      b.append(num);
+      b.onclick = () => scrollToUnit(i);
+      const lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      const top = document.createElement('div');
+      top.className = 'top';
+      top.append(b);
+      row.append(top, lbl);
+      mmBody.appendChild(row);
+    });
+  }
+  let needs = 0;
+  // Short human label: the session's project folder; a second session in the same folder gets " 2", and so on.
+  const seen = {};
+  const short = (n) => (n.length > 11 ? n.slice(0, 10) + '…' : n);   // cut the name, never the " 2" suffix
+  const labels = sessions.map((s) => { if (!s) return ''; const n = s.name || 'session'; seen[n] = (seen[n] || 0) + 1; return short(n) + (seen[n] > 1 ? ` ${seen[n]}` : ''); });
+  mmCells().forEach((b, i) => {
+    const s = sessions[i];
+    const st = s ? (STATE_ICON[s.state] ? s.state : 'idle') : 'empty';
+    if (st === 'needs-you') needs++;
+    b.className = `cell s-${st}` + (b.classList.contains('inview') ? ' inview' : '');
+    const label = `Floor ${i + 1}: ` + (s ? `${s.name} \u2013 ${STATE_LABEL[st]}` : 'empty');
+    b.title = label; b.setAttribute('aria-label', label);
+    // A vacated apartment drops out of the navigator, but its row stays in the DOM so every remaining
+    // avatar keeps its number (the floor's position from the top of the building).
+    // It goes only once the apartment has actually closed (wall up), not while the door is still shutting.
+    const p = units.children[i] && units.children[i].player;
+    b.closest('.row').style.display = s || (p && !p.wallOn) ? '' : 'none';
+    b.closest('.row').lastElementChild.textContent = s ? labels[i] : '';
+    b.closest('.row').lastElementChild.title = s ? (s.cwd || s.name) : '';
+  });
+  mmCount.textContent = needs; mmCount.classList.toggle('on', needs > 0);
+  mmHead.setAttribute('aria-label', `Apartment navigator, ${needs} need you`);
+  // The tab title carries the same count, so a background tab shows when an agent is waiting: "(2) ɴAIɢʜʙᴏʀꜱ".
+  const waiting = sessions.filter((s) => s && s.state === 'needs-you').length;   // from the sessions, not the cells
+  document.title = (waiting ? `(${waiting}) ` : '') + BASE_TITLE;
+  updateMinimapView();
+}
+// ---- Type a floor number to jump there (1 = top apartment) ------------------
+// Multi-digit numbers work: digits are buffered briefly, and the jump fires at once when no
+// higher floor could start with those digits.
+let floorBuf = '', floorTimer = 0;
+function jumpToFloor() {
+  const n = Number(floorBuf); floorBuf = '';
+  const num = mmBody.children[n - 1] && mmBody.children[n - 1].querySelector('.num');
+  if (!num) return;
+  scrollToUnit(n - 1);
+  num.classList.add('pick'); setTimeout(() => num.classList.remove('pick'), 700);
+}
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !/^[0-9]$/.test(e.key)) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (!clips.length) return;
+  floorBuf += e.key; clearTimeout(floorTimer);
+  if (Number(floorBuf) < 1) { floorBuf = ''; return; }             // leading zero(s)
+  if (Number(floorBuf) * 10 > clips.length) jumpToFloor();         // can't be a prefix of a longer valid number
+  else floorTimer = setTimeout(jumpToFloor, 600);
+});
+
+// Mark the apartments currently on screen (the `inview` class; currently unstyled).
+function updateMinimapView() {
+  const s = Math.min(1, innerWidth / (BUILDING_W + 2 * SIDE_MARGIN));
+  mmCells().forEach((b, i) => {
+    const top = (ROOF_H + i * UNIT_H) * s, bottom = top + UNIT_H * s;
+    const visible = Math.min(bottom, scrollY + innerHeight) - Math.max(top, scrollY);
+    b.classList.toggle('inview', visible > UNIT_H * s * 0.3);
+  });
+}
+// Callout size limits. When the window is narrow the whole building shrinks, but callouts stop
+// shrinking at MIN_INFO_SCALE (on-screen scale) so their text stays readable: layout() counter-scales
+// them (--k) and narrows their box (--iw) so they still fit between the building's edges.
+const INFO_W = 640, INFO_MIN_W = 320, INFO_EDGE = 112;   // max / min width and gap from the building edge, in building px
+const MIN_INFO_SCALE = 0.6;
+// The navigator stays full size while it clears the building's left edge by at least MAP_GAP px; once the building
+// gets closer than that it shrinks to keep the gap, down to MIN_MAP_SCALE (below which it may overlap the building).
+const MAP_LEFT = 12, MAP_GAP = 10, MIN_MAP_SCALE = 0.7;
+overlays.style.setProperty('--edge', INFO_EDGE + 'px');
+dismissers.style.setProperty('--edge', INFO_EDGE + 'px');
+function placeInfo(d, i) {
+  d.style.top = ROOF_H + i * UNIT_H - INFO_TOP + 'px';
+  // Alternate sides, starting on the left, so neighbouring callouts don't stack in one column.
+  d.dataset.side = i % 2 === 0 ? 'left' : 'right';
+}
+for (let i = 0; i < clips.length; i++) { const d = makeInfo(clips[i].room); placeInfo(d, i); overlays.appendChild(d); }
+
+function connect() {
+  const es = new EventSource('/events');
+  es.onmessage = (e) => applySnapshot(JSON.parse(e.data).sessions);
+}
+// Seat each session in an apartment (new ones take the first empty one, adding a floor if none is free),
+// then tell every apartment's player what its resident is up to.
+function applySnapshot(list) {
+  const byId = new Map(list.map((s) => [s.id, s]));
+  slots.forEach((id, i) => { if (id && !byId.has(id)) slots[i] = null; });   // that resident has left
+  for (const s of list.sort((a, b) => a.seat - b.seat)) {
+    if (slots.includes(s.id)) continue;
+    let i = slots.indexOf(null);
+    if (i < 0) { if (clips.length >= MAX_UNITS) continue; addUnit(); i = slots.length - 1; }
+    slots[i] = s.id;
+  }
+  sessions = slots.map((id) => byId.get(id));
+  syncPlayers();
+  renderInfos();
+  updateOnboard(list.length);
+}
+function syncPlayers() {
+  [...units.children].forEach((u, i) => u.player && u.player.setState(sessions[i] ? STATE_MAP[sessions[i].state] || 'closed' : 'closed'));
+}
+connect();
+
+// ---- Onboarding ----------------------------------------------------------
+// While no agent is checked in, pop up a panel saying how to get one working: ONBOARD_FIRST_MS after the
+// splash leaves on load, and ONBOARD_AGAIN_MS after the last resident goes home later. Either wait only starts
+// once every apartment has finished closing (its exit clip played, the wall back up). Any session hides it,
+// and so does the close button (until the building next empties).
+const onboard = document.getElementById('onboard');
+const ONBOARD_APPS = [
+  ['claude', 'Claude Code', 'monitor', 'Desktop app'],
+  ['claude', 'Claude Code', 'terminal', 'CLI'],
+  ['kiro', 'Kiro', 'code', 'IDE'],
+  ['kiro', 'Kiro', 'terminal', 'CLI'],
+];
+document.getElementById('obApps').innerHTML = ONBOARD_APPS.map(([logo, name, ic, kind]) =>
+  `<li><span class="logo">${AGENT_LOGO[logo]}</span><span><b>${name}</b><small>${icon(ic)}${kind}</small></span></li>`).join('');
+document.getElementById('obClose').innerHTML = icon('x');
+const ONBOARD_FIRST_MS = 3700;   // from the start click: the splash's 0.7 s exit, then 3 s
+const ONBOARD_AGAIN_MS = 5000;   // from the moment the last apartment has closed
+let onboardPrev = null, onboardWait = 0, onboardGen = 0;   // onboardGen cancels a pending pop-up
+function hideOnboard() { onboardGen++; clearTimeout(onboardWait); onboard.hidden = true; }
+function updateOnboard(count) {
+  const prev = onboardPrev; onboardPrev = count;
+  if (count > 0) { hideOnboard(); return; }
+  if (prev === 0) return;   // still empty: already showing, pending or dismissed
+  const gen = ++onboardGen;
+  // The server drops a session at once, but its apartment still plays the resident's exit: wait for every wall.
+  const allClosed = () => [...units.children].every((u) => !u.player || u.player.wallOn);
+  const later = (ms) => {
+    const check = () => {
+      if (gen !== onboardGen) return;
+      if (!allClosed()) { onboardWait = setTimeout(check, 250); return; }
+      onboardWait = setTimeout(() => { if (gen === onboardGen) onboard.hidden = false; }, ms);
+    };
+    check();
+  };
+  if (prev === null && document.getElementById('splash')) addEventListener('splashdone', () => later(ONBOARD_FIRST_MS), { once: true });
+  else later(prev === null ? ONBOARD_FIRST_MS : ONBOARD_AGAIN_MS);
+}
+document.getElementById('obClose').addEventListener('click', hideOnboard);
+
+// ---- Sound toggle ---------------------------------------------------------
+const soundTog = document.getElementById('soundTog');
+const soundCtl = document.getElementById('soundCtl'), volSlider = document.getElementById('volSlider');
+// Paints the slider's fill from its value; a grey, empty slider means muted.
+function syncSlider() {
+  volSlider.style.setProperty('--p', volSlider.value / 100);
+  volSlider.classList.toggle('off', !soundOn || +volSlider.value === 0);
+}
+function setSound(on, persist = true) {
+  soundOn = on;
+  soundTog.setAttribute('aria-pressed', on);
+  soundTog.title = on ? 'Mute apartment sounds' : 'Unmute apartment sounds';
+  soundTog.innerHTML = icon(!on ? 'volume-x' : masterVol < 0.5 ? 'volume-1' : 'volume-2');
+  volSlider.value = on ? Math.round(masterVol * 100) : 0;   // muted reads as an empty slider; masterVol is kept for unmuting
+  syncSlider();
+  applyMute();
+  if (persist) { try { localStorage.setItem('soundOn', on ? '1' : '0'); } catch {} }
+}
+function setVolume(v, persist = true) {
+  masterVol = v;
+  for (const u of units.children) if (u.player) { u.player.gain = -1; u.player.updateVolume(); }
+  ambience.update();
+  if (persist) { try { localStorage.setItem('volume', String(v)); } catch {} }
+}
+// Brings the sound up from silence over ms (eased), in step with the splash's exit. If the saved setting is
+// muted there is nothing to hear, so it just opens the gate.
+function fadeInSound(ms) {
+  const apply = () => { for (const u of units.children) if (u.player) { u.player.gain = -1; u.player.updateVolume(); } ambience.update(); };
+  if (!soundOn || ms <= 0) { splashVol = 1; apply(); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / ms);
+    splashVol = k * k * (3 - 2 * k);   // smoothstep: eases in and out like the splash's own motion
+    apply();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// Dragging the slider sets the volume; dragging to the bottom mutes, dragging up from there unmutes.
+volSlider.oninput = () => {
+  const v = volSlider.value / 100;
+  volSlider.style.setProperty('--p', v);   // follow the drag immediately (setSound re-syncs the muted look)
+  if (v === 0) { if (soundOn) setSound(false); return; }
+  setVolume(v);
+  if (soundOn) soundTog.innerHTML = icon(v < 0.5 ? 'volume-1' : 'volume-2'); else setSound(true);
+};
+// Mouse wheel over the speaker nudges the volume.
+soundCtl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const v = Math.min(1, Math.max(0, (soundOn ? masterVol : 0) - Math.sign(e.deltaY) * 0.05));
+  volSlider.value = Math.round(v * 100); volSlider.oninput();
+}, { passive: false });
+// Touch: tap mutes; a long press opens the slider (there is no hover).
+let pressTimer = 0, longPressed = false;
+soundTog.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  longPressed = false;
+  pressTimer = setTimeout(() => { longPressed = true; soundCtl.classList.add('open'); }, 450);
+});
+for (const ev of ['pointerup', 'pointercancel']) soundTog.addEventListener(ev, () => clearTimeout(pressTimer));
+addEventListener('pointerdown', e => { if (!soundCtl.contains(e.target)) soundCtl.classList.remove('open'); }, true);
+soundTog.onclick = () => { if (longPressed) { longPressed = false; return; } setSound(!soundOn); };
+try { const sv = parseFloat(localStorage.getItem('volume')); if (sv > 0 && sv <= 1) masterVol = sv; } catch {}
+// #volume=100 (1-100) sets the volume for this load without saving it, for screen recordings.
+{ const hv = parseFloat(new URLSearchParams(location.hash.slice(1)).get('volume')); if (hv > 0 && hv <= 100) masterVol = hv / 100; }
+// Restore the saved sound preference straight away, so the speaker shows what was saved after a reload.
+// Browsers may refuse unmuted autoplay until the page has had a user gesture. When a video's play() is refused
+// (see autoplayBlocked) the speaker keeps showing the saved "on" state, but the videos stay silent (audioLocked)
+// until the first click/key press, which unlocks them. The toggle itself never flips back on its own.
+let savedSound = '0'; try { savedSound = localStorage.getItem('soundOn') ?? '0'; } catch {}
+// #sound=on starts with sound on whatever was saved (each port is its own origin with its own saved
+// setting, so a fresh one starts muted), for screen recordings. It isn't saved.
+if (new URLSearchParams(location.hash.slice(1)).get('sound') === 'on') savedSound = '1';
+function applyMute() {
+  for (const u of units.children) if (u.player) {
+    u.player.setMuted(u.player.silent());
+    if (soundOn && !audioLocked) u.player.front.play().catch(() => {});
+  }
+  ambience.update();
+}
+function unlockAudio() {
+  removeEventListener('pointerdown', unlockAudio, true); removeEventListener('keydown', unlockAudio, true);
+  audioLocked = false; applyMute();   // runs before the click handler, so a click on the speaker acts on the shown state
+}
+function autoplayBlocked() {
+  if (!soundOn || audioLocked) return;
+  audioLocked = true; applyMute();
+  for (const u of units.children) if (u.player) u.player.front.play().catch(() => {});
+  addEventListener('pointerdown', unlockAudio, true); addEventListener('keydown', unlockAudio, true);
+}
+// ---- Per-apartment mute -------------------------------------------------
+// Each apartment's own mute lives on its unit as the .muted class: in memory only, so every page load starts
+// with all apartments unmuted. It sits under the building's speaker toggle: an apartment plays only when both
+// are on. Unmuting one while the building is muted brings up #muteWarn to say why it's still quiet.
+function unitMuteControls(unit) {
+  const b = document.createElement('button');
+  b.className = 'unit-mute'; b.setAttribute('aria-label', 'Mute this apartment');
+  b.onclick = () => {
+    const muted = !unit.classList.contains('muted');
+    setUnitMuted(unit, muted);
+    if (!muted && !soundOn) showMuteWarn(b);
+  };
+  unit.appendChild(b);
+  setUnitMuted(unit, unit.classList.contains('muted'));
+}
+function setUnitMuted(unit, muted) {
+  unit.classList.toggle('muted', muted);
+  const b = unit.querySelector('.unit-mute');
+  b.innerHTML = icon(muted ? 'volume-x' : 'volume-2');
+  b.title = muted ? 'Unmute this apartment' : 'Mute this apartment';
+  b.setAttribute('aria-pressed', muted);
+  const p = unit.player;
+  if (!p) return;
+  p.setMuted(p.silent());
+  if (!p.silent()) p.front.play().catch(() => {});
+}
+const muteWarn = document.getElementById('muteWarn'), muteScrim = document.getElementById('muteScrim');
+const mwSound = document.getElementById('mwSound');
+mwSound.innerHTML = icon('volume-2') + 'Turn sound on';
+document.getElementById('mwClose').innerHTML = icon('x');
+let muteWarnFrom = null;   // the control that opened it, which gets focus back on close
+function showMuteWarn(from) {
+  muteWarnFrom = from;
+  muteWarn.hidden = muteScrim.hidden = false;
+  mwSound.focus({ preventScroll: true });
+}
+function hideMuteWarn() {
+  if (muteWarn.hidden) return;
+  muteWarn.hidden = muteScrim.hidden = true;
+  if (muteWarnFrom?.isConnected) muteWarnFrom.focus({ preventScroll: true });
+  muteWarnFrom = null;
+}
+mwSound.onclick = () => { setSound(true); hideMuteWarn(); };
+document.getElementById('mwKeep').onclick = hideMuteWarn;
+document.getElementById('mwClose').onclick = hideMuteWarn;
+muteScrim.onclick = hideMuteWarn;
+// Modal: Escape closes it and Tab cycles through its buttons.
+muteWarn.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); hideMuteWarn(); return; }
+  if (e.key !== 'Tab') return;
+  const bs = [...muteWarn.querySelectorAll('button')];
+  const i = bs.indexOf(document.activeElement);
+  e.preventDefault();
+  bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
+});
+// ---- Ambience -----------------------------------------------------------
+// A seamless neighbourhood loop under the apartments, at AMBIENCE_LEVEL of the volume slider and silent whenever
+// the apartments are (muted, or audio still locked). Played through Web Audio as a looping buffer, because
+// <audio loop> leaves a short gap each time it wraps.
+const AMBIENCE_URL = '/assets/sounds/neighborhood-ambience-loop.wav';
+const AMBIENCE_LEVEL = 0.85;
+const ambience = (() => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return { update() {} };
+  const ctx = new AC();
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  gain.connect(ctx.destination);
+  fetch(AMBIENCE_URL)
+    .then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))
+    .then(b => ctx.decodeAudioData(b))
+    .then(buf => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      src.connect(gain); src.start();
+    })
+    .catch(e => console.warn('Ambience unavailable:', e));
+  function update() {
+    const on = soundOn && !audioLocked;
+    if (on && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    gain.gain.setTargetAtTime(on ? AMBIENCE_LEVEL * masterVol * splashVol : 0, ctx.currentTime, 0.1);   // eased, so no clicks
+  }
+  // Browsers keep a new AudioContext suspended until a user gesture; the first click or key press wakes it.
+  const wake = () => { if (soundOn && !audioLocked && ctx.state === 'suspended') ctx.resume().catch(() => {}); };
+  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+  return { update, ctx, gain };
+})();
+// ---- Easter eggs: clickable scenery ---------------------------------------
+// Clicking any solid pixel of the building plays a sound for what's there: a knock on the roof door, the
+// water tank sloshing, a tap on brick. Like an image map: each art file has a list of [sound, hit test]
+// pairs in the art's own pixels (its authored size), checked in order, so the most specific parts come
+// first and the last entry is usually the image's base material. Of the images under the pointer, the
+// topmost one that is showing and not transparent there decides, so walled-over floors, caps and the
+// closed rooftop count only while they're on. Transparent pixels (the sky around the rooftop, the open
+// window an apartment's video plays in) fall through to whatever is underneath, which is often nothing.
+// Sounds play through the ambience's AudioContext at the volume slider's level, only while sound is on,
+// with a small random pitch shift so repeated clicks don't sound mechanical.
+// name -> level (0-1); the file is /assets/sounds/<name>.wav. tools/prep_sound.py trims each file to start on the
+// sound and peaks it at -1 dBFS, so these are only for taste: turn one down here rather than editing its file.
+const SCENERY_SOUNDS = {
+  door: 1, lamp: 1, tank: 1, flue: 1, antenna: 1, vent: 1, railing: 1, pipe: 1, junction: 1,
+  window: 1, leaves: 1, brick: 1, stone: 1, plaster: 1, spout: 1,
+};
+const PITCH_JITTER = 0.06;  // playback rate 1 ± this
+// The backdrop: a tree shakes and its birds take off; anywhere else in the city (not the sky) plays the next of
+// CITY_SOUNDS, far off. They're quieter than the building's sounds, which are right under the pointer.
+const BACKDROP_MASK_URL = '/assets/city-backdrop-1b-mask.png';
+const TREE_SOUND = 'tree';
+const CITY_SOUNDS = ['city-horn', 'city-siren', 'city-train', 'city-dog', 'city-alarm', 'city-garbage', 'city-hoops',
+  'city-jackhammer', 'city-bus', 'city-sax'];
+const BACKDROP_LEVEL = 0.6;
+const SCENERY = (() => {
+  const r = (x0, y0, x1, y1) => (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1;
+  const any = () => true;
+  // The rooftop above its pipe band; the same in the open and closed versions.
+  const roof = [
+    ['door', r(278, 348, 402, 482)], ['lamp', r(430, 282, 482, 354)], ['vent', r(205, 165, 322, 234)],
+    ['antenna', r(418, 95, 612, 230)], ['tank', r(692, 0, 958, 290)], ['flue', r(972, 168, 1078, 458)],
+    ['railing', r(665, 285, 982, 458)],   // the tank's steel legs
+    ['railing', r(500, 360, 1270, 482)], ['leaves', r(40, 325, 182, 482)],
+    ['stone', r(128, 226, 568, 300)], ['stone', r(266, 320, 412, 350)],   // stair shed roof, door lintel
+    ['brick', r(160, 226, 560, 482)],
+    ['stone', r(0, 476, 1312, 542)], ['stone', r(20, 536, 112, 640)], ['stone', r(1192, 536, 1295, 640)],
+    ['brick', r(105, 536, 1200, 628)],
+  ];   // no base material: what's left above is specks of sky
+  const sides = [['spout', r(80, 0, 120, 9999)], ['stone', (x) => x < 82 || x >= 1225]];
+  const ledge = ['stone', r(0, 482, 1311, 540)];
+  const cap = [...sides, ['brick', any]];
+  return {
+    'building_rooftop.png': [...roof, ['brick', (x, y) => y >= 628 && (x < 95 || x >= 1220)], ['pipe', r(0, 628, 1312, 764)]],
+    'rooftop_closed.png': [['spout', (x, y) => y >= 486 && x >= 80 && x < (y < 532 ? 145 : 120)], ...roof, ['brick', r(0, 628, 1312, 764)]],
+    'building_unit.png': [   // the frame around an apartment's window, and the pipe band under it
+      ['stone', r(20, 480, 118, 552)], ['stone', r(1190, 480, 1295, 552)], ['stone', r(100, 488, 1200, 548)],
+      ['junction', r(588, 555, 670, 640)], ['brick', (x) => x < 100 || x >= 1225], ['pipe', any],
+    ],
+    'closed_top_1.png': [
+      ...sides, ['stone', r(110, 0, 1240, 48)], ledge,
+      ['stone', r(185, 80, 398, 178)], ['stone', r(590, 133, 710, 165)], ['stone', r(918, 80, 1132, 178)], ['stone', r(940, 422, 1118, 458)],
+      ['window', r(218, 145, 365, 350)], ['window', r(605, 165, 700, 270)], ['window', r(950, 145, 1105, 420)],
+      ['leaves', r(128, 335, 402, 425)], ['stone', r(155, 420, 390, 490)],
+      ['leaves', r(505, 265, 880, 345)], ['leaves', r(715, 160, 870, 265)], ['railing', r(482, 338, 890, 492)], ['brick', any],
+    ],
+    'closed_top_2.png': [
+      ...sides, ['stone', r(110, 0, 1240, 18)], ['stone', r(480, 10, 510, 75)], ledge,
+      ['stone', r(175, 35, 412, 122)], ['stone', r(570, 35, 816, 150)], ['stone', r(925, 35, 1145, 122)],
+      ['lamp', r(850, 108, 925, 248)],
+      ['window', r(210, 95, 378, 310)], ['window', r(612, 95, 780, 300)], ['window', r(955, 95, 1112, 300)],
+      ['leaves', r(155, 300, 435, 390)], ['leaves', r(570, 285, 855, 385)], ['leaves', r(935, 295, 1175, 385)],
+      ['stone', r(172, 388, 415, 455)], ['railing', r(558, 335, 1162, 482)], ['plaster', any],
+    ],
+    'closed_top_3.png': [
+      ...sides, ledge,
+      ['stone', r(205, 20, 392, 98)], ['stone', r(603, 58, 838, 132)], ['stone', r(935, 22, 1178, 132)],
+      ['stone', r(945, 100, 985, 330)], ['stone', r(1140, 100, 1172, 330)],   // the arched window's surround
+      ['window', r(218, 75, 380, 335)], ['window', r(635, 95, 810, 290)], ['window', r(985, 100, 1142, 310)],
+      ['leaves', r(558, 0, 652, 205)], ['leaves', r(205, 318, 392, 380)], ['leaves', r(530, 275, 895, 345)],
+      ['leaves', r(965, 290, 1145, 345)], ['leaves', r(615, 345, 690, 465)],
+      ['stone', r(208, 375, 395, 435)], ['railing', r(540, 325, 1172, 492)], ['brick', any],
+    ],
+    'cap_1.png': cap, 'cap_2.png': cap, 'cap_3.png': cap,
+  };
+})();
+// The art that can be clicked. They're checked topmost first, which is the reverse of page order.
+const SCENERY_LAYERS = '#caps img.on, #building img.band, #building img.closed.on, #building .unit > img[src$="building_unit.png"], '
+  + '#roofClosed.on, #building img.rooftop';
+const scenery = (() => {
+  const { ctx } = ambience;
+  if (!ctx) return;
+  const bufs = new Map(), alphas = new Map();
+  const load = (name) => bufs.get(name) || bufs.set(name, fetch(`/assets/sounds/${name}.wav`)
+    .then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))
+    .then(b => ctx.decodeAudioData(b))
+    .catch(e => { console.warn('Scenery sound unavailable:', name, e); bufs.delete(name); })).get(name);
+  // One byte of alpha per pixel for each art file, read once, on the first click that needs it.
+  const alphaOf = (img) => {
+    let a = alphas.get(img.src);
+    if (!a && img.complete && img.naturalWidth) {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      a = { w: c.width, h: c.height, px: new Uint8Array(d.length / 4) };
+      for (let i = 0; i < a.px.length; i++) a.px[i] = d[i * 4 + 3];
+      alphas.set(img.src, a);
+    }
+    return a;
+  };
+  const soundAt = (cx, cy) => {
+    for (const img of [...document.querySelectorAll(SCENERY_LAYERS)].reverse()) {   // later in the page = on top
+      const map = SCENERY[img.src.split('/').pop()];
+      if (!map) continue;
+      const b = img.getBoundingClientRect();
+      if (cx < b.left || cx >= b.right || cy < b.top || cy >= b.bottom) continue;
+      const k = img.offsetWidth / b.width;   // screen px -> authored px (the building is scaled with a transform)
+      const x = (cx - b.left) * k, y = (cy - b.top) * k;
+      const a = alphaOf(img);
+      if (a) {
+        const ax = Math.floor(x * a.w / img.offsetWidth), ay = Math.floor(y * a.h / img.offsetHeight);
+        if ((a.px[ay * a.w + ax] ?? 0) < 40) continue;   // see-through here: look at the layer below
+      }
+      const hit = map.find(([, test]) => test(x, y));
+      return hit ? hit[0] : null;   // an opaque pixel with no entry (rooftop sky specks) stays silent
+    }
+    // Nothing solid of the building here. An apartment's video still hides the backdrop behind its window.
+    const onVideo = [...document.querySelectorAll('#building .unit video.on')].some(v => {
+      const b = v.getBoundingClientRect();
+      return cx >= b.left && cx < b.right && cy >= b.top && cy < b.bottom;
+    });
+    return onVideo ? null : backdropAt(cx, cy);
+  };
+
+  // ---- The city backdrop: trees rustle, the sky is silent, the rest of the city plays its next sound.
+  // tools/make_backdrop_mask.py writes the mask: 0 = city, 128 = tree, 255 = sky, at a fraction of the size.
+  const backdropImg = document.getElementById('backdrop');
+  let mask = null;
+  const maskImg = new Image();
+  maskImg.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = maskImg.naturalWidth; c.height = maskImg.naturalHeight;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(maskImg, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    mask = { w: c.width, h: c.height, px: new Uint8Array(d.length / 4) };
+    for (let i = 0; i < mask.px.length; i++) mask.px[i] = d[i * 4];
+  };
+  maskImg.src = BACKDROP_MASK_URL;
+  // The city sounds in an order shuffled once per page load, played one per click and then round again,
+  // so every sound comes up before any repeats.
+  const city = [...CITY_SOUNDS];
+  for (let i = city.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [city[i], city[j]] = [city[j], city[i]]; }
+  let cityNext = 0;
+  const backdropAt = (cx, cy) => {
+    const b = backdropImg.getBoundingClientRect();
+    if (!mask || cx < b.left || cx >= b.right || cy < b.top || cy >= b.bottom) return null;
+    const v = mask.px[Math.floor((cy - b.top) / b.height * mask.h) * mask.w + Math.floor((cx - b.left) / b.width * mask.w)];
+    if (v > 192) return null;            // sky
+    return v > 64 ? TREE_SOUND : CITY;   // CITY: the next city sound, picked when it plays
+  };
+  const CITY = Symbol('city');
+
+  // A click on the scenery itself: the building, or past it, the backdrop. The page's own controls
+  // (callouts, buttons, panels) keep their clicks.
+  addEventListener('click', async (e) => {
+    if (!soundOn || audioLocked) return;
+    const t = e.target;
+    if (!(t === document.documentElement || t === document.body || t.closest('#stage')) || t.closest('button, a, .info')) return;
+    let name = soundAt(e.clientX, e.clientY);
+    if (name === CITY) name = city[cityNext++ % city.length];
+    const buf = name && await load(name);
+    if (!buf) return;
+    if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    g.gain.value = (SCENERY_SOUNDS[name] ?? BACKDROP_LEVEL) * masterVol * splashVol;
+    src.buffer = buf; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH_JITTER;
+    src.connect(g).connect(ctx.destination); src.start();
+  });
+  return { soundAt, city, CITY };
+})();
+setSound(savedSound === '1', false);
+
+setInterval(renderInfos, 10000); // keeps the session-length counters fresh
+
+// The building grows and shrinks with the running sessions: a floor is added when a session has no free
+// apartment. When a resident goes home the apartment stays, walled over, and is reused by the next session;
+// only closed apartments at the bottom are taken away (never below MIN_UNITS).
+function addUnit() {
+  if (clips.length >= MAX_UNITS) return;
+  const c = { room: pickRoom() };
+  clips.push(c); slots.push(null); units.appendChild(makeUnit(c, clips.length - 1));
+  const d = makeInfo(c.room); placeInfo(d, clips.length - 1); overlays.appendChild(d);
+  mmBody.replaceChildren();
+  renderInfos(); layout();
+}
+function removeLastUnit() {
+  clips.pop(); slots.pop(); sessions.pop();
+  units.lastElementChild.remove(); overlays.lastElementChild.remove();
+  mmBody.replaceChildren();
+  renderInfos(); layout();
+}
+function pruneEmpty() {
+  while (clips.length > MIN_UNITS) {
+    const i = clips.length - 1;
+    const p = units.children[i].player;
+    if (slots[i] || (p && !p.wallOn)) break;
+    removeLastUnit();
+  }
+}
+setInterval(() => { pruneEmpty(); renderMinimap(); }, 500);   // renderMinimap: drop a floor's thumbnail once its apartment has closed
+renderMinimap();
+
+// Load each room listed in building.json (the built-in list if it can't be read), then rebuild the banners
+// and thumbnails with each room's colours and head crop. The rooms that loaded become the scene list, and
+// every floor still waiting for its scene (no player yet) is dealt one of them afresh, so the floors made
+// before the list arrived share out all the scenes too.
+fetch('/apartment-assets/building.json').then((r) => r.json()).then((b) => b.apartments)
+  .catch(() => [...ROOM_ORDER])
+  .then((list) => Promise.all(list.map((room) => loadRoom(room)
+    .then(() => { roomMeta[room] = rooms[room].manifest; return room; })
+    .catch((e) => { console.warn('Apartment unavailable:', room, e); return null; }))))
+  .then((loaded) => {
+    loaded = loaded.filter(Boolean);
+    if (loaded.length) {
+      ROOM_ORDER.splice(0, Infinity, ...loaded);
+      ROOMS.splice(0, Infinity, ...roomOrder(loaded));
+      const waiting = clips.filter((c, i) => !units.children[i].player);
+      for (const c of waiting) c.room = null;
+      for (const c of waiting) { c.room = pickRoom(); units.children[clips.indexOf(c)].dataset.room = c.room; }
+    }
+    for (const u of units.children) if (!u.player && rooms[u.dataset.room]) u.player = new Player(u, u.dataset.room);
+    syncPlayers();
+    overlays.replaceChildren(...clips.map((c, i) => { const d = makeInfo(c.room); placeInfo(d, i); return d; }));
+    mmBody.replaceChildren();
+    renderInfos(); layout();
+  });
+
+const backdrop = document.getElementById('backdrop');
+const stage = document.getElementById('stage');
+const building = document.getElementById('building');
+const closed = document.getElementById('closed');
+const capsEl = document.getElementById('caps'), roofClosed = document.getElementById('roofClosed');
+// One pipe-band cap per floor boundary below the roof: cap i sits over the bottom band of floor i-1, i.e. the
+// band above floor i, and is shown while floor i is closed. The roof's own band is covered by roofClosed.
+// The last cap belongs to the first floor below the apartments, which is always closed, so it stays on.
+function syncCaps() {
+  const n = clips.length;
+  while (capsEl.children.length < n) {
+    const i = capsEl.children.length + 1, im = document.createElement('img');
+    im.src = `/assets/cap_${((i - 1) % WALLS) + 1}.png`;
+    im.style.top = ROOF_H + i * UNIT_H - CAP_H + 'px';
+    im.className = 'on';
+    capsEl.appendChild(im);
+  }
+  while (capsEl.children.length > n) capsEl.lastElementChild.remove();
+  [...units.children].forEach((u, i) => { u.capEl = i === 0 ? roofClosed : capsEl.children[i - 1]; });
+}
+let rate = PARALLAX;
+let backdropH = 0;           // the backdrop's drawn height (px), set in layout()
+
+// ---- Chimney smoke ----------------------------------------------------
+// The stack right of the water tower: centre CHIMNEY_X; its cap is opaque from y ~180 to ~222 and ~90 px wide
+// in rooftop pixels. CHIMNEY_TOP is where the old clip's foot sits. The building's top is the page's top, so
+// only the plume above the cap is ever visible; the rest runs off the page.
+const CHIMNEY_X = 1027, CHIMNEY_TOP = 190;
+// The shader draws into a box SMOKE_BOX_W wide, centred on the stack, from the page top down to the plume's
+// mouth, SMOKE_FOOT px below CHIMNEY_TOP: the smoke is behind the building, so its foot (and its fade-in)
+// starts hidden inside the cap and only shows once it clears the rim.
+const SMOKE_BOX_W = 520, SMOKE_FOOT = 15, SMOKE_BOX_H = CHIMNEY_TOP + SMOKE_FOOT;
+// The old clip (288x352, plume leaving its bottom edge at x≈145) drawn at SMOKE_SCALE: #smoke=video, or no WebGL.
+const SMOKE_SCALE = 1.5, PLUME_X = 145;
+const SMOKE_W = 288 * SMOKE_SCALE, SMOKE_H = 352 * SMOKE_SCALE;
+const SMOKE_X = CHIMNEY_X - PLUME_X * SMOKE_SCALE, SMOKE_Y = CHIMNEY_TOP - SMOKE_H;
+
+// Shader knobs. Distances are building px (they scale with the building), speeds per second.
+//   rise     how fast the smoke climbs (px/s)
+//   density  how thick it is: more opaque cores and wisps
+//   turb     turbulence: how much the column snakes and curls, and how torn up the wisps get
+//   fade     dissipation per 100 px of height (0 = reaches the page top undiminished)
+//   spread   how fast the plume widens as it rises (px of half-width per px of height)
+//   width    half-width at the chimney mouth (px)
+//   wind     sideways lean (px across per px up; negative = left)
+//   wisp     0 = soft billows, 1 = thin curly filaments
+//   evolve   how fast the strands change shape on their own, apart from rising
+//   turbspeed how fast the turbulence (the eddies that bend and curl the column) churns
+//   scale    size of the swirls and wisps: 2 = twice as big (half the noise frequency), .5 = finer
+//   brightness  gain on the smoke's mask, applied before contrast (also brings up the faint haze)
+//   contrast an S-curve on the mask: above 1 crisper wisps and thinner haze, below 1 softer and hazier
+//   opacity  overall opacity, applied last; color: the lit colour of the smoke (hex)
+//   gust     how hard the cursor disturbs the smoke (0 = not at all); gustsize: how far from the slit its edges are dragged (px);
+//            gustcut: half-width of the clear slit along the cursor's path (px); gustheal: 1 closes the slit
+//            again, 0 leaves it open until it rises off the page; gustlife: with healing, how long that takes
+//            (s)
+// Each can be set from the URL hash (#rise=60&wind=-.2) and #smoke=tune shows sliders for all of them.
+const SMOKE_PARAMS = {
+  rise:       { v: 29, min: 5, max: 100, step: 1 },
+  density:    { v: 8, min: .1, max: 12, step: .05 },
+  turb:       { v: .86, min: 0, max: 1.5, step: .01 },
+  fade:       { v: .44, min: 0, max: 1, step: .01 },
+  spread:     { v: .165, min: 0, max: .3, step: .005 },
+  width:      { v: 12.5, min: 1, max: 25, step: .5 },
+  wind:       { v: 0, min: -.15, max: .15, step: .005 },
+  wisp:       { v: .5, min: 0, max: 1, step: .01 },
+  evolve:     { v: .15, min: 0, max: .5, step: .01 },
+  turbspeed:  { v: .03, min: 0, max: .5, step: .01 },
+  scale:      { v: 1.95, min: .25, max: 5, step: .05 },
+  opacity:    { v: .6, min: 0, max: 1, step: .01 },
+  brightness: { v: .97, min: 0, max: 2, step: .01 },
+  contrast:   { v: 1.75, min: .25, max: 3.5, step: .05 },
+  gust:       { v: 1, min: 0, max: 2.5, step: .05 },
+  gustsize:   { v: 19, min: 4, max: 50, step: 1 },
+  gustcut:    { v: 15.5, min: 0, max: 25, step: .5 },
+  gustlife:   { v: 1.2, min: .2, max: 3, step: .05 },
+  gustheal:   { v: 0, min: 0, max: 1, step: 1 },
+};
+// Most cursor gusts alive at once (the shader's array size). A swipe across the plume takes about six, so ten or
+// so swipes can be open together.
+const SMOKE_GUSTS = 64;
+const SMOKE_COLOR = 'ffe8db';
+
+const smokeOpts = new URLSearchParams(location.hash.slice(1));
+const smokeMode = smokeOpts.get('smoke');   // 'video' | 'off' | 'tune' | null
+const smokeP = Object.fromEntries(Object.entries(SMOKE_PARAMS).map(([k, d]) => {
+  const v = parseFloat(smokeOpts.get(k));
+  return [k, Number.isFinite(v) ? v : d.v];
+}));
+let smokeColor = /^[0-9a-f]{6}$/i.test(smokeOpts.get('color') || '') ? smokeOpts.get('color') : SMOKE_COLOR;
+// Canvas px per CSS px. The smoke is soft, so 1 looks the same as device resolution at a quarter of the GPU
+// cost (~0.2 ms a frame at full size); a small building gets device resolution, which is cheap at that size.
+const smokeRes = parseFloat(smokeOpts.get('res')) || 0;
+
+const smoke = document.getElementById('smoke');
+let smokeVideo = null, smokeGL = null;
+
+const SMOKE_VS = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;
+// 3D simplex noise: Ian McEwan, Ashima Arts / Stefan Gustavson (MIT, github.com/ashima/webgl-noise).
+// Shifting its input by 867 (3 * 289) along one axis gives the same value, and octaves use exactly 2x
+// lacunarity, so the scroll offsets (u_scroll*, u_evolve, u_churn) wrap at 867 with no seam: floats stay small
+// however long the page has been open.
+const SMOKE_FS = `
+precision highp float;
+#define GUSTS ${SMOKE_GUSTS}
+// Cursor gusts, in building px: A = centre (x, h) and drag (x, h), along the cursor's travel; B = how far the
+// drag reaches beyond the slit, then the slit: how clear, its half-length and half-width. The first u_gusts are live.
+uniform vec4 u_gustA[GUSTS]; uniform vec4 u_gustB[GUSTS]; uniform int u_gusts;
+uniform vec2 u_res; uniform vec4 u_box; uniform vec3 u_color;
+uniform float u_scroll, u_scroll2, u_evolve, u_churn;
+uniform float u_bright, u_contrast;
+uniform float u_density, u_turb, u_fade, u_spread, u_width, u_wind, u_wisp, u_opacity, u_freq;
+vec3 mod289(vec3 x) { return x - floor(x * (1. / 289.)) * 289.; }
+vec4 mod289(vec4 x) { return x - floor(x * (1. / 289.)) * 289.; }
+vec4 permute(vec4 x) { return mod289(((x * 34.) + 10.) * x); }
+vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - .85373472095314 * r; }
+float snoise(vec3 v) {
+  const vec2 C = vec2(1. / 6., 1. / 3.);
+  const vec4 D = vec4(0., .5, 1., 2.);
+  vec3 i = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1. - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = mod289(i);
+  vec4 p = permute(permute(permute(i.z + vec4(0., i1.z, i2.z, 1.)) + i.y + vec4(0., i1.y, i2.y, 1.)) + i.x + vec4(0., i1.x, i2.x, 1.));
+  float n_ = .142857142857;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49. * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7. * x_);
+  vec4 x = x_ * ns.x + ns.yyyy;
+  vec4 y = y_ * ns.x + ns.yyyy;
+  vec4 h = 1. - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2. + 1.;
+  vec4 s1 = floor(b1) * 2. + 1.;
+  vec4 sh = -step(h, vec4(0.));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x), p1 = vec3(a0.zw, h.y), p2 = vec3(a1.xy, h.z), p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(.5 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.);
+  m = m * m;
+  return 105. * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+}
+float fbm3(vec3 p) { return .57 * snoise(p) + .29 * snoise(p * 2. + vec3(0., 0., 3.)) + .14 * snoise(p * 4. + vec3(0., 0., 7.)); }
+
+void main() {
+  vec2 f = gl_FragCoord.xy / u_res;
+  float x = u_box.x + f.x * u_box.z;           // building px from the stack's centre line
+  float h = (f.y - u_box.y) * u_box.w;         // building px above the mouth (the canvas bottom)
+  // Cursor gusts: a clear slit along the cursor's path, with the smoke at its edges dragged the way the cursor
+  // went, tapering to nothing a short way out. Only the edges shear; the rest of the plume stays put.
+  vec2 disp = vec2(0.);
+  float cut = 0.;
+  // Ragged edges for the slit: fine noise that rides up with the smoke (whole multiples keep the wrap seamless).
+  float jag = u_gusts > 0 ? snoise(vec3(x * u_freq / 6., (h * u_freq / 55. - u_scroll) * 8., u_evolve * 4.)) : 0.;
+  vec2 dragSum = vec2(0.);
+  float weight = 0., nearest = 0.;
+  for (int i = 0; i < GUSTS; i++) {
+    if (i >= u_gusts) break;
+    vec4 ga = u_gustA[i];
+    vec4 gb = u_gustB[i];
+    vec2 rel = vec2(x, h) - ga.xy;
+    // Distance to this gust's stretch of the cursor path.
+    vec2 n = ga.zw / max(length(ga.zw), 1e-4);
+    float off = length(rel - n * clamp(dot(rel, n), -gb.z, gb.z));
+    cut = max(cut, gb.y * (1. - smoothstep(.4, 1.6, off / max(gb.w, .01) + .5 * jag)));   // max: no beading
+    float fall = 1. - smoothstep(0., gb.x, max(off - gb.w, 0.));
+    fall *= fall;
+    // Neighbouring gusts share a path, so blend them (mostly the nearest) rather than adding them up.
+    float w = fall * fall * fall * fall;
+    dragSum += ga.zw * w;
+    weight += w;
+    nearest = max(nearest, fall);
+  }
+  if (weight > 0.) disp = dragSum / weight * nearest;
+  float h0 = h;
+  if (u_gusts > 0) {
+    disp *= smoothstep(4., 50., h0);             // the plume stays attached to the chimney
+    x -= disp.x;
+    h = max(h - disp.y, 0.);
+  }
+  float grow = smoothstep(0., 150., h);        // young smoke is laminar; turbulence builds as it rises
+  // The centre line leans with the wind and snakes; the snake rides up with the smoke.
+  float snake = snoise(vec3(.37, h * u_freq / 140. - u_scroll2, u_evolve * .5));
+  float w = u_width + u_spread * h;
+  float cx = u_wind * h + snake * u_turb * smoothstep(0., 60., h) * (3. + .22 * h);
+  float u0 = (x - cx) / w;
+  if (abs(u0) > 3.5 + 2. * u_turb) { gl_FragColor = vec4(0.); return; }
+  // Noise space: x scaled to the plume's width (so detail spreads as it widens), y rising with the smoke.
+  vec3 q = vec3((x - cx) * u_freq / (22. + .5 * w), h * u_freq / 55. - u_scroll, u_evolve);
+  // The warp field (the eddies) churns on its own clock, turbspeed, apart from the strands' evolve.
+  vec3 qw = vec3(q.xy, u_churn);
+  vec2 warp = vec2(fbm3(qw), fbm3(qw + vec3(5.2, 1.3, 0.))) * u_turb * (.25 + grow);
+  float u = u0 + warp.x * 1.1;
+  float body = exp(-u * u * 1.6);
+  // Wisps: a few thin strands, each the level set of a sinuous offset across the plume. Since the plume
+  // coordinate u grows steadily across x, each strand stays one ribbon that curls where the offset bends hard.
+  float st = 0.;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec3 qi = vec3(q.x * 1.3, q.y * .75, q.z * 1.3) + vec3(fi * 3.7, fi * 1.9, fi * 2.3);
+    float o = snoise(qi + vec3(warp * 1.4, 0.)) * (.55 + .6 * grow) * (.4 + .6 * min(u_turb, 1.5));
+    float k = .2 + .25 * grow;                 // strand thickness, in plume widths
+    float du = (u - o) / k;
+    st += exp(-du * du);
+  }
+  st *= .5;
+  float soft = clamp(.55 + .6 * fbm3(vec3(q.x * 1.5 + warp.x, q.y * 1.1 + warp.y, q.z + 9.1)), 0., 1.);
+  float d = body * mix(soft, st * (.6 + .6 * soft) + soft * .15, u_wisp);
+  d *= u_width * 3. / (u_width * 3. + u_spread * h * .8);      // the same smoke spread over more width
+  float a = 1. - exp(-d * u_density * 1.6);
+  a *= exp(-u_fade * h / 100.) * smoothstep(0., 9., h0) * smoothstep(0., .08, f.x) * smoothstep(1., .92, f.x);
+  // Brightness, then contrast, on the smoke's mask: brightness is a gain; contrast is an S-curve about .5
+  // that keeps 0 and 1 fixed (so clear sky stays clear): above 1 crisper wisps, below 1 hazier.
+  a = clamp(a * u_bright, 0., 1.);
+  a = a < .5 ? .5 * pow(2. * a, u_contrast) : 1. - .5 * pow(2. - 2. * a, u_contrast);
+  a = clamp(a * u_opacity, 0., 1.) * (1. - cut);              // the cursor slices the smoke open
+  vec3 col = u_color * mix(.78, 1., soft);     // thicker billows are a little shaded
+  gl_FragColor = vec4(col * a, a);
+}`;
+
+function initSmokeGL() {
+  const gl = smoke.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+  if (!gl) return null;
+  const sh = (type, src) => {
+    const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
+    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn('smoke shader:', gl.getShaderInfoLog(o)); return null; }
+    return o;
+  };
+  const vs = sh(gl.VERTEX_SHADER, SMOKE_VS), fs = sh(gl.FRAGMENT_SHADER, SMOKE_FS);
+  if (!vs || !fs) return null;
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('smoke program:', gl.getProgramInfoLog(prog)); return null; }
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);   // one big triangle
+  const a = gl.getAttribLocation(prog, 'a');
+  gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const U = {};
+  for (const n of ['res', 'box', 'color', 'scroll', 'scroll2', 'evolve', 'density', 'turb', 'fade', 'spread', 'width', 'wind', 'wisp', 'opacity', 'freq', 'churn', 'bright', 'contrast'])
+    U[n] = gl.getUniformLocation(prog, 'u_' + n);
+  for (const n of ['gustA', 'gustB', 'gusts']) U[n] = gl.getUniformLocation(prog, 'u_' + n);
+  return { gl, U };
+}
+
+// ---- Cursor gusts: swiping the mouse through the smoke disturbs it ----
+// The plume is procedural noise, so there's nothing to push: the cursor drops short-lived gusts along its path
+// and the shader bends its sampling around them. Positions are smoke coordinates (building px from the stack's
+// centre line and above the mouth), so a swipe feels the same at any building scale.
+const smokeGusts = [], gustA = new Float32Array(SMOKE_GUSTS * 4), gustB = new Float32Array(SMOKE_GUSTS * 4);
+const GUST_SPEED = 600;      // building px/s at which a swipe reaches about 2/3 of full strength
+let gustPointer = null, gustTravel = 0;
+
+function addGust(g) {
+  if (smokeGusts.length >= SMOKE_GUSTS) smokeGusts.shift();   // the oldest is the faintest
+  smokeGusts.push(g);
+}
+// Fill the uniform arrays with where each live gust is now, dropping the spent ones.
+function stepGusts(now) {
+  const life = smokeP.gustlife, heals = smokeP.gustheal > 0;
+  let n = 0;
+  for (let i = 0; i < smokeGusts.length; i++) {
+    const g = smokeGusts[i], age = Math.max(0, (now - g.t) / 1000);
+    // Gone once healed, or, left open, once it has ridden the smoke off the top of the box.
+    if (heals ? age > life * 4 : g.h + smokeP.rise * age > SMOKE_BOX_H + 60 || age > 60) { smokeGusts.splice(i--, 1); continue; }
+    const swell = Math.min(1, age / .08), env = swell * swell * (3 - 2 * swell) * (heals ? Math.exp(-age / life) : 1);
+    const carry = (1 - Math.exp(-age * 3)) / 3;      // keeps a little of the cursor's momentum, soon spent
+    // The drag snaps in; the slit is open at once. When healing, it then closes and widens a little.
+    const heal = heals ? Math.exp(-((age / life) ** 2)) : 1, grown = heals ? 1 + .35 * Math.min(2, age / life) : 1;
+    gustA.set([g.x + g.vx * carry, g.h + g.vh * carry + smokeP.rise * age, g.dx * Math.max(env, 1e-3), g.dh * Math.max(env, 1e-3)], n * 4);
+    gustB.set([smokeP.gustsize * grown, g.cut * heal, g.half, smokeP.gustcut * grown], n * 4);
+    n++;
+  }
+  return n;
+}
+function stirSmoke(e) {
+  if (!smokeVisible || !smokeP.gust) { gustPointer = null; return; }
+  const box = smoke.getBoundingClientRect();
+  if (!box.width) return;
+  const p = {
+    x: ((e.clientX - box.left) / box.width - .5) * SMOKE_BOX_W,
+    h: (box.bottom - e.clientY) / box.height * SMOKE_BOX_H,
+    t: e.timeStamp,
+  };
+  const q = gustPointer;
+  gustPointer = p;
+  if (!q || p.t - q.t > 100) { gustTravel = 0; return; }   // no speed to speak of after a pause
+  const ex = p.x - q.x, eh = p.h - q.h, dist = Math.hypot(ex, eh);
+  if (!dist) return;
+  const speed = dist / (Math.max(4, p.t - q.t) / 1000);
+  const force = 1 - Math.exp(-speed / GUST_SPEED);         // 0..1: faster swipes hit harder and wider
+  const spacing = 24, r = smokeP.gustsize + smokeP.gustcut;
+  const push = (3 + 9 * force) * smokeP.gust;              // building px at the slit's edge: a slight shear
+  gustTravel += dist;
+  // Space gusts evenly along the path, so a fast swipe leaves no gaps and a slow one doesn't pile up.
+  for (let k = Math.min(SMOKE_GUSTS, Math.floor(gustTravel / spacing)); k > 0; k--) {
+    gustTravel -= spacing;
+    const back = (gustTravel + spacing / 2) / dist;         // the middle of this stretch of the path
+    const x = p.x - ex * back, h = p.h - eh * back;
+    // Only near the plume: gusts out in clear sky would push still-open slits out of the array.
+    const reach = smokeP.width + 2 * smokeP.spread * Math.max(0, h) + 35;
+    if (Math.abs(x - smokeP.wind * h) > reach || h < -r || h > SMOKE_BOX_H + r) continue;
+    addGust({
+      x, h, t: p.t, vx: ex / dist * force * 45, vh: eh / dist * force * 45,
+      dx: ex / dist * push, dh: eh / dist * push, half: spacing * .55,
+      cut: smokeP.gustcut ? .95 * Math.min(1, .45 + 1.1 * force) * Math.min(1, smokeP.gust) : 0,
+    });
+  }
+  gustTravel %= spacing;
+}
+
+// Scroll offsets accumulate in JS (doubles) so changing rise or evolve live doesn't make the smoke jump.
+let smokeScroll = 0, smokeScroll2 = 0, smokeEvolve = 0, smokeChurn = 0, smokeLast = 0, smokeRunning = false, smokeVisible = true, smokeDirty = true;
+let smokeFrames = 0, smokeFpsT = 0, smokeFps = 0;
+const smokeStill = matchMedia('(prefers-reduced-motion: reduce)').matches && smokeMode !== 'tune';
+const hexRgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+function drawSmoke() {
+  const { gl, U } = smokeGL, p = smokeP;
+  gl.viewport(0, 0, smoke.width, smoke.height);
+  gl.uniform2f(U.res, smoke.width, smoke.height);
+  gl.uniform4f(U.box, -SMOKE_BOX_W / 2, 0, SMOKE_BOX_W, SMOKE_BOX_H);
+  gl.uniform3fv(U.color, hexRgb(smokeColor));
+  gl.uniform1f(U.scroll, smokeScroll); gl.uniform1f(U.scroll2, smokeScroll2); gl.uniform1f(U.evolve, smokeEvolve);
+  for (const k of ['density', 'turb', 'fade', 'spread', 'width', 'wind', 'wisp', 'opacity']) gl.uniform1f(U[k], p[k]);
+  gl.uniform1f(U.freq, 1 / Math.max(.05, p.scale));
+  gl.uniform1f(U.churn, smokeChurn); gl.uniform1f(U.bright, p.brightness); gl.uniform1f(U.contrast, Math.max(.05, p.contrast));
+  const gusts = stepGusts(performance.now());
+  gl.uniform1i(U.gusts, gusts);
+  if (gusts) { gl.uniform4fv(U.gustA, gustA); gl.uniform4fv(U.gustB, gustB); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  smokeDirty = false;
+}
+function smokeTick(now) {
+  const dt = Math.min(.25, (now - smokeLast) / 1000); smokeLast = now;
+  // Noise-space speeds: rise / 55 (q.y) and rise / 140 (the snake), over scale so the smoke still climbs at
+  // rise px/s whatever its size, wrapped at the noise's period.
+  smokeScroll = (smokeScroll + smokeP.rise * dt / 55 / Math.max(.05, smokeP.scale)) % 867;
+  smokeScroll2 = (smokeScroll2 + smokeP.rise * dt / 140 / Math.max(.05, smokeP.scale)) % 867;
+  smokeEvolve = (smokeEvolve + smokeP.evolve * dt) % 867;
+  smokeChurn = (smokeChurn + smokeP.turbspeed * dt) % 867;
+  drawSmoke();
+  smokeFrames++;
+  if (now - smokeFpsT > 500) { smokeFps = smokeFrames * 1000 / (now - smokeFpsT); smokeFrames = 0; smokeFpsT = now; smokeTuneFps?.(); }
+  if (smokeVisible && !document.hidden) requestAnimationFrame(smokeTick); else smokeRunning = false;
+}
+function runSmoke() {
+  if (!smokeGL) return;
+  if (smokeStill) { if (smokeDirty) drawSmoke(); return; }
+  if (smokeRunning || !smokeVisible || document.hidden) return;
+  smokeRunning = true; smokeLast = smokeFpsT = performance.now(); smokeFrames = 0;
+  requestAnimationFrame(smokeTick);
+}
+
+function useSmokeVideo() {
+  smoke.remove();
+  smokeVideo = document.createElement('video');
+  smokeVideo.id = 'smokeVideo';
+  for (const a of ['muted', 'autoplay', 'loop', 'playsinline', 'disablepictureinpicture']) smokeVideo.setAttribute(a, '');
+  smokeVideo.muted = true;   // autoplay needs muted set before the source
+  smokeVideo.src = '/assets/videos/smoke_grey_smooth.mp4';
+  stage.after(smokeVideo);
+  smokeVideo.play().catch(() => {});
+}
+function layoutSmoke(s, buildingLeft) {
+  if (smokeVideo) {
+    smokeVideo.style.left = buildingLeft + SMOKE_X * s + 'px';
+    smokeVideo.style.top = SMOKE_Y * s + 'px';
+    smokeVideo.style.width = SMOKE_W * s + 'px';
+    return;
+  }
+  if (!smokeGL) return;
+  const w = SMOKE_BOX_W * s, h = SMOKE_BOX_H * s;
+  smoke.style.left = buildingLeft + (CHIMNEY_X - SMOKE_BOX_W / 2) * s + 'px';
+  smoke.style.top = '0px';
+  smoke.style.width = w + 'px';
+  smoke.style.height = h + 'px';
+  const res = smokeRes || (s < .6 ? Math.min(devicePixelRatio || 1, 2) : 1);
+  const cw = Math.max(1, Math.round(w * res)), ch = Math.max(1, Math.round(h * res));
+  if (smoke.width !== cw || smoke.height !== ch) { smoke.width = cw; smoke.height = ch; smokeDirty = true; }
+  smokeVisible = scrollY < h;
+  runSmoke();
+}
+
+if (smokeMode === 'off') smoke.remove();
+else if (smokeMode === 'video' || !(smokeGL = initSmokeGL())) useSmokeVideo();
+addEventListener('scroll', () => {
+  if (!smokeGL) return;
+  const v = scrollY < SMOKE_BOX_H * Math.min(1, innerWidth / (BUILDING_W + 2 * SIDE_MARGIN));
+  if (v !== smokeVisible) { smokeVisible = v; runSmoke(); }
+}, { passive: true });
+document.addEventListener('visibilitychange', runSmoke);
+// The smoke sits behind the building and ignores the pointer, so listen on the window. Not with reduced motion.
+if (smokeGL && !smokeStill) {
+  addEventListener('pointermove', stirSmoke, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { gustPointer = null; });
+}
+
+// #smoke=tune: live sliders. They rewrite the hash with replaceState (which doesn't fire hashchange, so no
+// reload); Copy puts the current URL on the clipboard, and that URL reproduces the look.
+let smokeTuneFps = null;
+if (smokeMode === 'tune' && smokeGL) {
+  const panel = document.createElement('div');
+  panel.id = 'smokeTune';
+  panel.innerHTML = '<b>Chimney smoke</b>';
+  const fmt = (v, step) => (step >= 1 ? v.toFixed(0) : step >= .05 ? v.toFixed(2).replace(/0$/, '') : step >= .01 ? v.toFixed(2) : v.toFixed(3));
+  const writeHash = () => {
+    const o = new URLSearchParams(location.hash.slice(1));
+    for (const [k, d] of Object.entries(SMOKE_PARAMS)) smokeP[k] === d.v ? o.delete(k) : o.set(k, fmt(smokeP[k], d.step));
+    smokeColor.toLowerCase() === SMOKE_COLOR ? o.delete('color') : o.set('color', smokeColor.toLowerCase());
+    history.replaceState(null, '', '#' + o.toString());
+  };
+  const inputs = {};
+  for (const [k, d] of Object.entries(SMOKE_PARAMS)) {
+    const l = document.createElement('label');
+    l.innerHTML = `<span>${k}</span><input type="range" min="${d.min}" max="${d.max}" step="${d.step}"><output></output>`;
+    const [inp, out] = [l.querySelector('input'), l.querySelector('output')];
+    inp.value = smokeP[k]; out.textContent = fmt(smokeP[k], d.step);
+    inp.addEventListener('input', () => { smokeP[k] = parseFloat(inp.value); out.textContent = fmt(smokeP[k], d.step); smokeDirty = true; writeHash(); runSmoke(); });
+    inputs[k] = [inp, out];
+    panel.appendChild(l);
+  }
+  const cl = document.createElement('label');
+  cl.innerHTML = '<span>color</span><input type="color"><output></output>';
+  const cin = cl.querySelector('input');
+  cin.value = '#' + smokeColor;
+  cin.addEventListener('input', () => { smokeColor = cin.value.slice(1); smokeDirty = true; writeHash(); runSmoke(); });
+  panel.appendChild(cl);
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<button data-a="reset">Reset</button><button data-a="copy">Copy URL</button><button data-a="zoom">Zoom</button><span class="fps"></span>';
+  row.querySelector('[data-a=reset]').onclick = () => {
+    for (const [k, d] of Object.entries(SMOKE_PARAMS)) { smokeP[k] = d.v; inputs[k][0].value = d.v; inputs[k][1].textContent = fmt(d.v, d.step); }
+    smokeColor = SMOKE_COLOR; cin.value = '#' + SMOKE_COLOR; smokeDirty = true; writeHash(); runSmoke();
+  };
+  row.querySelector('[data-a=copy]').onclick = (e) => {
+    navigator.clipboard?.writeText(location.href).then(() => { e.target.textContent = 'Copied'; setTimeout(() => (e.target.textContent = 'Copy URL'), 1200); });
+  };
+  // Zoom magnifies the page around the chimney (a transform on body; the panel lives outside body so it stays put).
+  let zoom = parseFloat(smokeOpts.get('zoom')) || 1;
+  const applyZoom = () => {
+    const s = Math.min(1, innerWidth / (BUILDING_W + 2 * SIDE_MARGIN));
+    const cx = (document.documentElement.clientWidth - BUILDING_W * s) / 2 + CHIMNEY_X * s;
+    document.body.style.transformOrigin = `${cx}px 0px`;
+    document.body.style.transform = zoom > 1 ? `scale(${zoom})` : '';
+    if (zoom > 1) scrollTo({ top: 0, behavior: 'instant' });
+  };
+  row.querySelector('[data-a=zoom]').onclick = () => {
+    zoom = zoom > 1 ? 1 : 3.5; applyZoom();
+    const o = new URLSearchParams(location.hash.slice(1));
+    zoom > 1 ? o.set('zoom', zoom) : o.delete('zoom');
+    history.replaceState(null, '', '#' + o.toString());
+  };
+  addEventListener('resize', applyZoom);
+  requestAnimationFrame(applyZoom);
+  const fpsEl = row.querySelector('.fps');
+  smokeTuneFps = () => { fpsEl.textContent = smokeFps.toFixed(0) + ' fps'; };
+  panel.appendChild(row);
+  document.documentElement.appendChild(panel);
+}
+
+function layout() {
+  const s = Math.min(1, innerWidth / (BUILDING_W + 2 * SIDE_MARGIN));
+  building.style.setProperty('--s', s);
+  // Callouts never render smaller than MIN_INFO_SCALE: scale them back up by k, and narrow them to fit.
+  const k = Math.max(s, MIN_INFO_SCALE) / s;
+  overlays.style.setProperty('--k', k);
+  dismissers.style.setProperty('--k', k);
+  units.style.setProperty('--k', k);   // the apartments' mute buttons
+  const buildingLeft = (document.documentElement.clientWidth - BUILDING_W * s) / 2;   // clientWidth: the building is centred in the area beside the scrollbar
+  minimap.style.setProperty('--ms', Math.min(1, Math.max(MIN_MAP_SCALE, (buildingLeft - MAP_GAP - MAP_LEFT) / (minimap.offsetWidth || 110))));
+  const iw = Math.max(INFO_MIN_W, Math.min(INFO_W, (BUILDING_W - 2 * INFO_EDGE) / k)) + 'px';
+  overlays.style.setProperty('--iw', iw);
+  dismissers.style.setProperty('--iw', iw);
+  layoutSmoke(s, buildingLeft);
+  // If the apartments don't reach the bottom of the window, fill the rest with
+  // closed floors, plus MIN_SCROLL px so the page always has a little scroll.
+  const buildingH = (ROOF_H + clips.length * UNIT_H) * s;
+  const gap = Math.max(0, innerHeight + MIN_SCROLL - buildingH);
+  closed.style.height = gap / s + 'px';
+  syncCaps();
+  const need = Math.ceil(gap / s / UNIT_H), key = clips.length + ':' + need;
+  if (closed.dataset.key !== key) {
+    closed.dataset.key = key;
+    closed.replaceChildren(...Array.from({ length: need }, (_, k) => closedUnit(clips.length + k, true)));
+  }
+  stage.style.height = buildingH + gap + 'px';
+
+  // Backdrop: at least full window width, and tall enough both to cover the
+  // window and to have the spare height the parallax travels through
+  // (scroll distance * PARALLAX). If that needs more than the window's width
+  // gives, the image grows, cropping the sides evenly.
+  const ar = backdrop.naturalHeight ? backdrop.naturalWidth / backdrop.naturalHeight : 1312 / 3056;
+  const scrollable = Math.max(0, parseFloat(stage.style.height) - innerHeight);
+  const needH = innerHeight + PARALLAX * scrollable;
+  const bw = Math.max(innerWidth, needH * ar);
+  backdrop.style.width = bw + 'px';
+  backdropH = bw / ar;
+  backdrop.style.left = (innerWidth - bw) / 2 + 'px';
+  rate = PARALLAX;
+  if (typeof clampScroll === 'function') target = clampScroll(target); // page may have shrunk
+  update();
+}
+function update() { backdrop.style.transform = `translateY(${-scrollY * rate}px)`; updateMinimapView(); }
+
+// ---- Smooth scrolling -------------------------------------------------
+// Wheel notches move a target position; the real scroll position eases toward
+// it every frame. scrollToUnit() uses the same mechanism for future buttons.
+const SMOOTH_TAU = 220;      // ms; larger = floatier
+let target = scrollY, current = scrollY, animating = false, last = 0;
+const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
+const clampScroll = (y) => Math.max(0, Math.min(maxScroll(), y));
+
+function tick(now) {
+  const dt = Math.min(64, now - last); last = now;
+  current += (target - current) * (1 - Math.exp(-dt / SMOOTH_TAU));
+  if (Math.abs(target - current) < 0.5) { current = target; animating = false; }
+  scrollTo({ top: current, behavior: 'instant' });
+  if (animating) requestAnimationFrame(tick);
+}
+function smoothTo(y) {
+  if (!animating) { current = scrollY; animating = true; last = performance.now(); requestAnimationFrame(tick); }
+  target = clampScroll(y);
+}
+function scrollToUnit(i) {
+  const s = Math.min(1, innerWidth / (BUILDING_W + 2 * SIDE_MARGIN));
+  const center = (ROOF_H + i * UNIT_H + UNIT_H / 2) * s;
+  smoothTo(center - innerHeight / 2);
+}
+addEventListener('wheel', (e) => {
+  if (e.ctrlKey) return; // leave pinch/ctrl-zoom alone
+  e.preventDefault();
+  const px = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+  smoothTo((animating ? target : scrollY) + px);
+}, { passive: false });
+// Scrollbar drags, keyboard, etc. take over when we're not animating.
+addEventListener('scroll', () => { if (!animating) target = current = scrollY; }, { passive: true });
+
+// ---- Birds ------------------------------------------------------------
+// Now and then a bird or a small flock crosses the sky behind the building, drawn procedurally on #birds:
+// x in window pixels, altitude picked in page pixels, then each flock scrolls on its own parallax plane between
+// the backdrop's and the building's, by how far away it looks (nearer = closer to the building's speed); at any
+// height from the top of the page down to the horizon (the middle of the backdrop). Each bird is a
+// tiny 3D model drawn from the angle it's flying at, with perspective: a flock angled away from us shrinks
+// as it crosses, one angled toward us grows. Blur and haze by distance sit it in the backdrop's depth of field.
+// Two kinds:
+//   glider  - shaped like a swift: a short arm and long, scythe-curved hands swept back to the tail; flaps in
+//             bursts and glides between them (tips lag the wrists: M-to-V beat). Slim forked tail.
+//   sparrow - broad, blunt, rounded wings and a square tail, stocky; a quick burst of fast beats, then wings folded flat to the body while
+//             it falls in an arc, so it bounds along a roller-coaster path, nose rising and dipping with it.
+// From the console: spawnBirds(), spawnBirds(n), spawnBirds(n, 'sparrow' | 'glider').
+const birdCanvas = document.getElementById('birds'), bctx = birdCanvas.getContext('2d');
+const BIRD_GAP = [6700, 20000];       // ms between flocks (divided by #rate=, see the demo notes at the end)
+const BIRD_SEED = 300;                // default seed for the spawn stream (#seed=N overrides)
+const BIRD_FIRST = [4000, 10000];     // ms before the first one
+const BIRD_MAX = 10;                  // most birds on screen at once, all flocks together (#max=N overrides)
+const BIRD_FLOCK_MAX = 3;             // most birds in one flock
+const BIRD_INK = [46, 34, 58];        // silhouette colour, a dusky violet rather than black
+const BIRD_PARALLAX_MAX = .95;         // scroll factor of the nearest birds (the building is 1, the backdrop PARALLAX)
+const BIRD_PARALLAX_FAR = .25, BIRD_PARALLAX_NEAR = 1.1;   // apparent distance (depth / distance) mapped from backdrop to nearest
+const BIRD_EDGE = 30;                 // keep new flocks this far inside the visible part of their band (px)
+const SPARROW_G = 35;                 // sparrow's fall with wings folded, wingspans/s² (sets how deep the bounds are)
+const BIRD_NEAR = .85;                // closest a bird gets (1 = nominal), so at most 1/BIRD_NEAR its nominal size
+const BIRD_FOCAL = 2.1;               // perspective: window widths per unit of distance (bigger = flatter)
+// The birds' horizon: the middle of the backdrop image, in window px, wherever its parallax has moved it.
+const birdHorizon = () => backdropH / 2 - scrollY * rate;
+// Sizes (wingspan) and speeds are in building pixels, i.e. at full building size, and scale with the building
+// (about 200 px to the metre: a floor is 661 px). A nearby sparrow's 23 cm wingspan is about 45 px.
+const SPECIES = {
+  glider: {
+    span: [48, 61], depth: [.5, 1], speed: [255, 460], freq: [1.9, 3], flap: [.82, 1.54], rest: [.82, 2.14],
+    // Between bursts it glides (rest is how long). glide: the wings it holds, [wrist, tip] as in a pose: a gull's
+    // crook, arms raised and hands angled down (a swift held [.22, .17]). glideEase: how fast a beat starts and
+    // stops (/s); lift, sink: px/s it rises flapping and sinks gliding; bob: the most it strays from its line (px).
+    glide: [.45, -.25], glideEase: 7, lift: 6, sink: 1, bob: 10,
+    // hop: each downstroke kicks the bird up and it falls until the next, a sparrow's bound in miniature: how high
+    // each hop goes, in wingspans (highest with the wings at the bottom). pitch: the nose following the hop, up as
+    // the bird is kicked upward and down as it falls, radians each way, seen fully in profile and not at all head-on.
+    hop: .05, pitch: .105,
+    sky: [0, .5],                              // where it may fly: top of the page (0) to the horizon (1); gulls keep high
+    // A gull: a long, broad arm out to a wrist corner, a narrow hand swept straight back to a point, a stout body
+    // and a short, square tail (drafted in bird-lab from photos taken from below).
+    wrist: .47, body: .36, girth: .11, head: [.34, .085], tail: [-.18, -.34, .09, -.03],
+    // profile: the head, bill, body and tail seen side-on, [x, y] (x forward, y up), traced from photos of gulls in
+    // flight; drawn flat in the body's vertical plane in place of the body ellipsoid and head sphere (we only see
+    // birds within 45° of profile). Starts at the bill tip (doubled: sharp) and runs over the head and back.
+    profile: [[.336, -.065], [.336, -.065], [.314, -.043], [.291, -.022], [.282, .019], [.265, .049], [.238, .068], [.207, .072],
+              [.166, .066], [.072, .088], [-.076, .08], [-.178, .066], [-.353, .036], [-.36, .025], [-.36, .025], [-.236, .007],
+              [-.134, -.022], [-.003, -.068], [.124, -.085], [.207, -.082], [.26, -.068], [.282, -.052], [.299, -.064], [.317, -.074]],
+    wing: [[.14, 0], [.15, .16], [.16, .32], [.17, .47], [.17, .47],               // leading edge to the wrist (doubled: a corner)
+           [.07, .6], [-.06, .74], [-.19, .87], [-.32, 1], [-.32, 1],               // then back to the tip (doubled: sharp)
+           [-.31, .9], [-.25, .76], [-.21, .62], [-.2, .48], [-.22, .32], [-.22, .16], [-.2, 0]],   // trailing edge to the root
+  },
+  sparrow: {
+    span: [40, 48], depth: [.8, 1], speed: [508, 864], freq: [9, 11], flap: [.22, .4], rest: [.2, .36],
+    hop: .04, pitch: .04,                     // see the glider
+    wrist: .42, body: .42, girth: .15, head: [.294, .128], tail: [-.32, -.72, .14, .01],
+    // Side-on outline as for the glider: traced from a chaffinch in level flight (sparrows are rarely photographed
+    // flying level, and the build is the same), checked against house sparrows; big head, conical bill, long tail.
+    profile: [[.395, .042], [.395, .042], [.371, .078], [.345, .115], [.33, .17], [.305, .215], [.265, .24], [.22, .235],
+              [.18, .205], [.074, .145], [-.103, .059], [-.321, -.005], [-.469, -.01], [-.619, -.035], [-.74, -.065], [-.74, -.065],
+              [-.73, -.12], [-.54, -.125], [-.376, -.145], [-.192, -.188], [-.003, -.194], [.148, -.136], [.239, -.054], [.298, .012],
+              [.34, .049], [.368, .041]],
+    wing: [[.14, 0], [.2, .15], [.22, .32], [.2, .5], [.16, .66], [.1, .8], [.02, .92], [-.08, .99],   // broad all the way out,
+           [-.16, 1], [-.24, .97], [-.28, .85], [-.3, .68], [-.3, .5], [-.29, .3], [-.27, .12], [-.24, 0]],   // blunt rounded tip
+  },
+};
+let flocks = [], birdsLast = 0, birdsRunning = false;
+// Seeded randomness, so a given seed replays the same birds (#seed=N; BIRD_SEED by default). Two levels:
+// the spawn stream decides when flocks come and hands each flock a seed of its own; each flock's own stream
+// then decides everything about it, including its flap timing in flight. A flock skipped (tab hidden, cap
+// reached) still uses up its seed, so the ones after it stay the same, and frame timing can't reorder draws.
+function mulberry32(a) {
+  return () => {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+let birdRng = Math.random;                // the stream rnd() draws from: set to a flock's while it's in use
+const rnd = (a, b) => a + birdRng() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function sizeBirds() {
+  const dpr = devicePixelRatio || 1;
+  birdCanvas.width = Math.round(innerWidth * dpr); birdCanvas.height = Math.round(innerHeight * dpr);
+}
+// The page-pixel heights a new flock may use: from the top of the page down to the horizon,
+// cut to what's on screen now (so someone sees it). null when none of it is visible.
+function buildingScale() { return Math.min(1, innerWidth / (BUILDING_W + 2 * SIDE_MARGIN)); }
+function birdBand() {
+  // No lower than the horizon (birdHorizon: the middle of the backdrop, so it follows the backdrop's parallax).
+  const lowest = birdHorizon() + scrollY;
+  const lo = Math.max(0, scrollY) + BIRD_EDGE, hi = Math.min(scrollY + innerHeight, lowest) - BIRD_EDGE;
+  return hi > lo ? [lo, hi] : null;
+}
+
+function spawnBirds(n, kind, part, seed) {   // part: optional [from, to] band fraction (0 = top); seed: this flock's
+  let band = birdBand(); if (!band) return;
+  if (part) band = part.map(t => band[0] + (band[1] - band[0]) * t);
+  if (seed === undefined) seed = Math.random() * 2 ** 32 >>> 0;   // console spawns: unseeded
+  const rng = birdRng = mulberry32(seed);
+  kind = SPECIES[kind] ? kind : rng() < 1 - birdGliders ? 'sparrow' : 'glider';   // the mix: #gliders=N
+  const sp = SPECIES[kind];
+  // A species with a sky share (sp.sky) keeps to it, where that's on screen; none of it visible, no flock. An
+  // explicit part (#birds=low) overrides it.
+  if (!part && sp.sky) {
+    const lowest = birdHorizon() + scrollY, lo = Math.max(band[0], sp.sky[0] * lowest), hi = Math.min(band[1], sp.sky[1] * lowest);
+    if (hi <= lo) return;
+    band = [lo, hi];
+  }
+  // Mostly a lone bird, sometimes a pair, rarely three.
+  const roll = rng();
+  // Never more than the cap (BIRD_MAX, or #max=N) in the air at once, across all flocks; flocks stay small.
+  const flying = flocks.reduce((t, f) => t + f.birds.length, 0);
+  n = Math.min(birdCap - flying, BIRD_FLOCK_MAX, n || (roll < .75 ? 1 : roll < .95 ? 2 : 3));
+  if (n <= 0) return;
+  const dir = rng() < .5 ? 1 : -1;
+  const depth = rnd(...sp.depth);                             // 1 = nearest: bigger, faster, sharper, darker
+  // Heading: yaw from the line of sight (see drawBird). Never closer than 45° to it, so every flock gets
+  // across; past 90° it's angled toward us rather than away.
+  const yaw = rnd(45, 135) * Math.PI / 180;
+  // Window px/s at distance 1, flying side-on: building px/s times the building's scale, like the size.
+  const sc = buildingScale();
+  // Where in its speed range this flock falls (0 = slowest); its wingbeat rate sits at the same point of its range.
+  const pace = rnd(0, 1), at = ([a, b], t) => a + t * (b - a);
+  const v = at(sp.speed, pace) * sc * (.7 + .3 * depth);
+  // Distance (1 = nominal size) changes with the along-sight part of the heading. Centre the crossing on 1,
+  // and keep it from getting too close.
+  const zv = Math.cos(yaw) * v / (innerWidth * BIRD_FOCAL);
+  // The crossing, exactly: z changes at a steady zv while x moves at v·sin(yaw) / z, so over the crossing (length L)
+  // z multiplies by R = exp(L·zv / (v·sin(yaw))). Centre it on 1 (geometrically) and keep it no nearer than
+  // BIRD_NEAR, so a bird never meets that limit mid-crossing (its growth and its rise toward us would stall there).
+  // L includes the stragglers trailing the leader (see dx below), which leave last.
+  const L = innerWidth + 120 * sc + 40 + (n - 1) * 42 * sp.span[0] * sc / 18, R = Math.exp(L * zv / (v * Math.sin(yaw)));
+  let z = 1 / Math.sqrt(R), zEnd = z * R;
+  const lift = Math.max(1, BIRD_NEAR / Math.min(z, zEnd)); z *= lift; zEnd *= lift;
+  // Path perspective: seen from below, a bird at a steady height sits (its height above the horizon) / z above the
+  // horizon (birdHorizon), so it sinks toward it as it recedes and rises away from it as it nears. Pick the flock's
+  // line (its height at distance 1, page px) so the path stays inside the band at both ends.
+  const hz = birdHorizon() + scrollY, fit = (zz) => [hz + (band[0] - hz) * zz, hz + (band[1] - hz) * zz];
+  const [a0, b0] = fit(z), [a1, b1] = fit(zEnd), yLo = Math.max(a0, a1), yHi = Math.min(b0, b1);
+  const yBand = yHi > yLo ? [yLo, yHi] : [(a0 + b0 + a1 + b1) / 4, (a0 + b0 + a1 + b1) / 4];
+  const flock = {
+    sp, kind, dir, yaw, v, z, zv, depth, birds: [],
+    // Window px (picked in page px, then moved by its own parallax as the page scrolls); px/s, a gentle rise or fall.
+    y: rnd(...yBand) - scrollY, lastScroll: scrollY, climb: rnd(-12, 12) * sc,
+    x: dir > 0 ? -60 * sc - 20 : innerWidth + 60 * sc + 20, sc,
+  };
+  const gap = sp.span[0] * sc / 18;
+  for (let i = 0; i < n; i++) flock.birds.push({
+    // Loose, uneven formation trailing the leader (sparrows straggle more).
+    // Spacing scales with the species' size.
+    dx: i ? -dir * (i * rnd(22, 36) + rnd(-6, 6)) * gap : 0, dy: i ? rnd(-26, 26) * (kind === 'sparrow' ? 1.3 : 1) * gap : 0,
+    span: rnd(...sp.span) * sc * (.55 + .45 * depth) * (i ? rnd(.9, 1.05) : 1),   // wingspan at distance 1, window px
+    // Wingbeats per second, as fast as the flock flies (see pace). The old per-bird draw is still made, so the
+    // rest of the seeded sequence (BIRD_SEED's startup flocks) stays as it was.
+    depth, phase: rnd(0, 6.3), freq: (rnd(0, 1), at(sp.freq, pace)),
+    amp: 1, fold: 0, flapping: false, until: 0, nextRest: rnd(...sp.rest) * rnd(.3, 1),   // starts a burst on the first frame
+    bob: 0, vy: 0, acc: 0, wob: rnd(0, 6.3),
+  });
+  flock.rng = rng;
+  flocks.push(flock);
+  if (!birdsRunning) { birdsRunning = true; birdsLast = performance.now(); requestAnimationFrame(birdTick); }
+}
+
+function scheduleBirds(delay) {
+  setTimeout(() => {
+    // Only when someone could see it: tab visible and some sky on screen.
+    const seed = spawnSeed();
+    if (!document.hidden && birdBand()) spawnBirds(0, undefined, null, seed);
+    scheduleBirds(spawnRnd(...BIRD_GAP) / birdRate);
+  }, delay);
+}
+
+// The model, in half-wingspans: x points forward, y up, z along the right wing. yaw is the angle between the
+// heading and the line of sight: 0 is straight away from us (the classic front-on "M"), 90° is full profile.
+// Drawn orthographically, viewed from slightly below (PITCH tilts depth into height: farther parts sit lower), tilted by `tilt`.
+const PITCH = .35;
+function birdPoly(ctx, pts) {           // add a closed, smoothed polygon to the path, always wound the same way
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }
+  if (a < 0) pts.reverse();             // same winding everywhere, so overlapping parts union under nonzero fill
+  const n = pts.length, mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
+  const m0 = mid(0); ctx.moveTo(m0[0], m0[1]);
+  for (let i = 1; i <= n; i++) { const c = pts[i % n], m = mid(i); ctx.quadraticCurveTo(c[0], c[1], m[0], m[1]); }
+  ctx.closePath();
+}
+// Fill one bird, centred on the context's origin, head toward +x. Only used to paint sprite tiles.
+function paintBird(ctx, w, sp, wrist, tip, fold, yaw) {
+  const h = w / 2, sy = Math.sin(yaw), cyw = Math.cos(yaw);
+  const P = (x, y, z) => {
+    const X = x * sy + z * cyw, D = x * cyw - z * sy;
+    return [X * h, -(y - D * PITCH) * h];
+  };
+  // An ellipsoid's outline under P, as a polygon: P is linear, so the outline is the ellipse spanned by the images
+  // of its three semi-axes (c: centre, r: semi-axes along x, y, z, in half-wingspans). This keeps the body lined up
+  // with the head and tail, which P tilts when the bird is angled toward or away from us.
+  const ellipsoid = (c, r, n) => {
+    const o = P(...c), v = [P(1, 0, 0), P(0, 1, 0), P(0, 0, 1)];
+    let a = 0, b = 0, d = 0;
+    for (let i = 0; i < 3; i++) { a += r[i] ** 2 * v[i][0] ** 2; b += r[i] ** 2 * v[i][0] * v[i][1]; d += r[i] ** 2 * v[i][1] ** 2; }
+    const th = .5 * Math.atan2(2 * b, a - d), m = (a + d) / 2, q = Math.hypot((a - d) / 2, b);
+    const l1 = Math.sqrt(m + q), l2 = Math.sqrt(Math.max(0, m - q)), c1 = Math.cos(th), s1 = Math.sin(th);
+    return Array.from({ length: n }, (_, i) => {
+      const u = i / n * 6.283, e = l1 * Math.cos(u), f = l2 * Math.sin(u);
+      return [o[0] + e * c1 - f * s1, o[1] + e * s1 + f * c1];
+    });
+  };
+  // Folding (sparrows between bursts) pulls the wings in along the body and flattens them.
+  const aw = wrist * .85 * (1 - fold), at = (tip * 1.0 - .05) * (1 - fold), spread = 1 - .8 * fold;
+  ctx.beginPath();
+  for (const s of [-1, 1]) {
+    birdPoly(ctx, sp.wing.map(([x, u]) => {
+      const ui = Math.min(u, sp.wrist), uo = Math.max(0, u - sp.wrist);
+      return P(x - .16 * fold * u, (ui * Math.sin(aw) + uo * Math.sin(at)) * spread,
+               s * (sp.girth * .8 + (ui * Math.cos(aw) + uo * Math.cos(at)) * spread));
+    }));
+  }
+  // Body: the species' side-on outline if it has one; otherwise an ellipsoid seen at this yaw (long in profile,
+  // round head-on) and a head (a sphere sunk into the front of the body, on its axis). Then a fanned tail.
+  if (sp.profile) {
+    // The side-on outline, plus a slim ellipsoid for the body's width when it's angled toward or away from us
+    // (flat enough to stay inside the outline in profile).
+    birdPoly(ctx, sp.profile.map(([x, y]) => P(x, y, 0)));
+    birdPoly(ctx, ellipsoid([-.02, 0, 0], [sp.body * .8, .05, sp.girth], 14));
+  } else {
+    birdPoly(ctx, ellipsoid([0, 0, 0], [sp.body, sp.girth * .9, sp.girth], 14));
+    birdPoly(ctx, ellipsoid([sp.head[0], 0, 0], [sp.head[1], sp.head[1], sp.head[1]], 10));
+  }
+  // The tail fan, unless the side-on outline already has the tail (seen from the side the fan only adds a blob).
+  const [t0, t1, tw, fork] = sp.tail;   // root, end, half-spread; the middle of the end sits fork ahead (forked; < 0 pointed)
+  if (!sp.profile) birdPoly(ctx, [P(t0, .03, .05), P(t1, .06, tw), P(t1 + fork, .02, 0), P(t1, -.01, -tw), P(t0, -.03, -.05)]);
+  ctx.fill();
+}
+
+// ---- Bird sprites ----
+// Blurring on the full-window canvas is what's slow (the browser blurs a layer the size of the whole canvas
+// for every bird), so each pose is painted once, blurred, onto its own small tile, the first time it's needed,
+// and frames just copy tiles: mirrored for direction, rotated for tilt, scaled for size and distance.
+// A tile is keyed by species, heading (10 yaw buckets), the nearest pose in the species' pose library and a
+// quantised blur. Tiles are painted at about the size a nominal bird is drawn (device pixels), so most copies
+// are close to 1:1; the cache is rebuilt when that size changes (resize, zoom) and capped.
+const SPRITE_YAWS = 10, SPRITE_YAW0 = 45 * Math.PI / 180, SPRITE_YAW1 = 135 * Math.PI / 180;   // the headings flown (spawnBirds)
+const SPRITE_BLUR_STEP = .5;           // tile-px blur levels (coarse: the difference is invisible at these sizes)
+const SPRITE_BUDGET = 6e6;             // tile pixels kept (about 24 MB); least recently used tiles go first
+let spriteCache = new Map(), spriteRef = 0, spritePixels = 0;
+// Every pose the flight code can reach, sampled: [wrist, tip, fold]. Each frame snaps to the nearest one, so the
+// sampling is as dense as each motion needs. A sparrow beats 9-11 times a second (5-7 frames a beat), so 16 phases
+// is plenty; a glider beats 1.9-3 times (20-32 frames, twice that at 120 Hz), so it gets 32. The transitions
+// (a glider easing into or out of its glide, a sparrow folding for the bound) get enough levels not to step.
+function buildPoseLibrary(kind) {
+  const poses = [], ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 2 * Math.PI));
+  if (kind === 'sparrow') {
+    ring(16, p => poses.push([Math.cos(p), Math.cos(p - .6), 0]));                       // full beats
+    for (const f of [.2, .4, .6, .8])                                                     // folding (wider beats, more phases)
+      ring(f < .5 ? 16 : 8, p => poses.push([(1 - f) * Math.cos(p), (1 - f) * Math.cos(p - .6), f]));
+    poses.push([0, 0, 1]);                                                                 // folded for the bound
+  } else {
+    const [gw, gt] = SPECIES[kind].glide;
+    ring(32, p => poses.push([Math.cos(p), Math.cos(p - .75), 0]));                      // full beats
+    for (const a of [.25, .5, .75])                                                        // easing in/out
+      ring(16, p => poses.push([a * Math.cos(p) + (1 - a) * gw, a * Math.cos(p - .75) + (1 - a) * gt, 0]));
+    poses.push([gw, gt, 0]);                                                               // gliding
+  }
+  return poses;
+}
+for (const k in SPECIES) SPECIES[k].poses = buildPoseLibrary(k);
+function nearestPose(sp, wrist, tip, fold) {
+  let best = 0, bd = Infinity;
+  sp.poses.forEach(([w, t, f], i) => {
+    const d = (w - wrist) ** 2 + (t - tip) ** 2 + 2 * (f - fold) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+// The tile for this bird state, plus the span (tile px) it was painted at.
+function birdSprite(kind, yawBucket, pose, blur) {
+  const dpr = devicePixelRatio || 1;
+  const ref = Math.round(clamp(SPECIES.sparrow.span[1] * buildingScale() * dpr, 16, 110));
+  if (ref !== spriteRef) { spriteCache.clear(); spritePixels = 0; spriteRef = ref; }
+  const key = kind + '|' + yawBucket + '|' + pose + '|' + blur;
+  let tile = spriteCache.get(key);
+  if (tile) { spriteCache.delete(key); spriteCache.set(key, tile); }   // Map order = recency, for eviction
+  else {
+    const sp = SPECIES[kind], [w, t, f] = sp.poses[pose];
+    const yaw = SPRITE_YAW0 + (SPRITE_YAW1 - SPRITE_YAW0) * yawBucket / (SPRITE_YAWS - 1);
+    const half = Math.ceil(ref * .62 + blur * 3 + 2);   // wings, tail and the blur's spread all fit
+    tile = document.createElement('canvas'); tile.width = tile.height = half * 2;
+    const tc = tile.getContext('2d');
+    tc.translate(half, half);
+    tc.filter = blur > 0 ? `blur(${blur}px)` : 'none';
+    tc.fillStyle = `rgb(${BIRD_INK.join(',')})`;       // opaque; each copy sets its own alpha
+    paintBird(tc, ref, sp, w, t, f, yaw);
+    tile.half = half; tile.ref = ref;
+    spriteCache.set(key, tile); spritePixels += tile.width * tile.height;
+    for (const [k, old] of spriteCache) {             // oldest first
+      if (spritePixels <= SPRITE_BUDGET || old === tile) break;
+      spriteCache.delete(k); spritePixels -= old.width * old.height;
+    }
+  }
+  return tile;
+}
+function drawBird(cx, cy, w, kind, wrist, tip, fold, dir, yaw, tilt, blurPx, alpha) {
+  const sp = SPECIES[kind], dpr = devicePixelRatio || 1;
+  const yb = Math.round(clamp((yaw - SPRITE_YAW0) / (SPRITE_YAW1 - SPRITE_YAW0), 0, 1) * (SPRITE_YAWS - 1));
+  // The tile is drawn scaled by (w * dpr / ref), so bake the blur in tile pixels to land at blurPx on screen.
+  const ref = spriteRef || 1, scale = w * dpr / ref;
+  const blur = Math.round(clamp(blurPx * dpr / scale, 0, 3) / SPRITE_BLUR_STEP) * SPRITE_BLUR_STEP;
+  const tile = birdSprite(kind, yb, nearestPose(sp, wrist, tip, fold), blur);
+  const s = w / tile.ref;                               // window px per tile px
+  bctx.save();
+  bctx.translate(cx, cy); bctx.rotate(tilt); bctx.scale(dir * s, s);
+  bctx.globalAlpha = alpha;
+  bctx.drawImage(tile, -tile.half, -tile.half);
+  bctx.restore();
+}
+
+// A wingbeat's hop at this phase (0 = wings at the top), in hop heights, window y (down is +): up from the start of
+// the downstroke to its peak with the wings at the bottom, then falling until the next; centred on zero.
+function birdHop(phase) { const u = ((phase / (2 * Math.PI)) % 1 + 1) % 1; return 2 / 3 - 4 * u * (1 - u); }
+// How fast it's rising in that hop, -1 to 1 (1 just after the kick, 0 at the peak, -1 just before the next kick).
+function birdHopRise(phase) { const u = ((phase / (2 * Math.PI)) % 1 + 1) % 1; return 1 - 2 * u; }
+let birdRects = [];                     // window-px boxes drawn into last frame
+function clearBirdRects() {
+  const dpr = devicePixelRatio || 1;
+  bctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [x, y, w, h] of birdRects) bctx.clearRect(Math.floor(x * dpr), Math.floor(y * dpr), Math.ceil(w * dpr) + 2, Math.ceil(h * dpr) + 2);
+  birdRects = [];
+}
+function birdTick(now) {
+  const dt = Math.min(.05, (now - birdsLast) / 1000); birdsLast = now;
+  const dpr = devicePixelRatio || 1;
+  // Clear only where birds were drawn last frame, not the whole (possibly huge) canvas.
+  clearBirdRects();
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ease = (rate) => 1 - Math.exp(-dt * rate);
+  const hz = birdHorizon();                                // path perspective's horizon, this frame (window px)
+  for (const f of flocks) {
+    birdRng = f.rng;                                       // this flock's own stream for its flap timing
+    // Perspective: distance drifts with the heading; nearer means bigger, and faster across the window.
+    f.z = Math.max(BIRD_NEAR, f.z + f.zv * dt);
+    const k = 1 / f.z, vx = f.v * Math.sin(f.yaw) * k;
+    f.x += f.dir * vx * dt; f.y += f.climb * dt;
+    // Parallax by apparent distance: a near bird scrolls almost with the building, a far one with the backdrop.
+    const near = clamp((f.depth * k - BIRD_PARALLAX_FAR) / (BIRD_PARALLAX_NEAR - BIRD_PARALLAX_FAR), 0, 1);
+    const plx = rate + (BIRD_PARALLAX_MAX - rate) * near;
+    f.y -= (scrollY - f.lastScroll) * plx; f.lastScroll = scrollY;
+    const fy = hz + (f.y - hz) * k, sp = f.sp, sparrow = f.kind === 'sparrow';   // path perspective: toward the horizon by distance
+    let onScreen = false;
+    for (const b of f.birds) {
+      b.until -= dt;
+      if (b.until <= 0) {
+        b.flapping = !b.flapping;
+        if (b.flapping) {
+          b.until = rnd(...sp.flap); b.nextRest = rnd(...sp.rest);
+          // Sparrow: pick the burst's lift so it leaves the bird climbing fast enough for a symmetric arc over
+          // the coming fall, plus whatever brings it back to its line by the end of that fall.
+          const g = SPARROW_G * b.span, tf = b.until, tr = b.nextRest;
+          const c = clamp((b.bob + (b.vy - g * tr / 2) * tf / 2) / (tf / 2 + tr), -g * tr, g * tr);
+          b.acc = (-g * tr / 2 - c - b.vy) / tf;
+        } else b.until = b.nextRest;
+      }
+      let wrist, tip;
+      if (sparrow) {
+        // Fast, full beats while flapping; wings snap shut for the bound, which is a free fall.
+        b.amp += ((b.flapping ? 1 : 0) - b.amp) * ease(30);
+        b.fold += ((b.flapping ? 0 : 1) - b.fold) * ease(b.flapping ? 30 : 22);
+        b.phase += 2 * Math.PI * b.freq * dt * b.amp;
+        b.vy += (b.flapping ? b.acc : SPARROW_G * b.span) * dt;
+        b.bob += b.vy * dt;
+        wrist = b.amp * Math.cos(b.phase); tip = b.amp * Math.cos(b.phase - .6);
+      } else {
+        // Flap in bursts, glide between them; ease the amplitude so the change isn't a snap.
+        b.amp += ((b.flapping ? 1 : 0) - b.amp) * ease(sp.glideEase);
+        b.phase += 2 * Math.PI * b.freq * dt * (.35 + .65 * b.amp);
+        // A little lift while flapping, a little sink while gliding (bounded).
+        b.vy = b.flapping ? -sp.lift : sp.sink;
+        b.bob = clamp(b.bob + b.vy * dt, -sp.bob, sp.bob);
+        const [gw, gt] = sp.glide;                          // the wings it holds in a glide
+        wrist = b.amp * Math.cos(b.phase) + (1 - b.amp) * gw;
+        tip = b.amp * Math.cos(b.phase - .75) + (1 - b.amp) * gt;
+      }
+      b.wob += dt * .8;
+      // Nose follows the climb and the dive.
+      // Plus the beat's pitch: the nose follows the hop (below), eased so it doesn't snap up at each kick.
+      b.nose = (b.nose || 0) + (birdHopRise(b.phase) * b.amp - (b.nose || 0)) * ease(25);
+      const tilt = clamp(f.dir * Math.atan2(b.vy, vx / k) * (sparrow ? .3 : .4), -.2, .2) - f.dir * sp.pitch * b.nose * Math.sin(f.yaw);
+      // Hop: a parabola over each beat, kicked off at the top of the downstroke (only while beating).
+      const hop = birdHop(b.phase) * sp.hop * b.span * b.amp;
+      const x = f.x + (b.dx + Math.sin(b.wob * 1.3) * 8 * f.sc) * k, y = fy + (b.dy + b.bob + hop + Math.sin(b.wob) * 6 * f.sc) * k;
+      if (x > -60 && x < innerWidth + 60) onScreen = true;
+      const d = clamp(b.depth * Math.sqrt(k), .3, 1.2), a = clamp(.5 + .4 * d, .45, .92);
+      drawBird(x, y, b.span * k, f.kind, wrist, tip, b.fold, f.dir, f.yaw, tilt, clamp(.35 + (1 - d) * .9, .25, 1.2), a);
+      const r = b.span * k * .8 + 4;               // generous: wing tips, tail, tilt, blur
+      birdRects.push([x - r, y - r, 2 * r, 2 * r]);
+    }
+    f.gone = !onScreen && (f.dir > 0 ? f.x > innerWidth : f.x < 0);
+  }
+  flocks = flocks.filter(f => !f.gone);
+  if (flocks.length) requestAnimationFrame(birdTick);
+  else { birdsRunning = false; clearBirdRects(); }
+}
+
+sizeBirds();
+addEventListener('resize', sizeBirds);
+// Tuning from the URL hash (a hash, not a query string, because the server only serves the page at exactly "/"):
+//   #birds=demo     a flock every few seconds forever, alternating kinds (ignores reduced motion)
+//   #birds=sparrow  the same, sparrows only; #birds=glider, gliders only
+//   #birds=low      alternating kinds, all in the bottom 40% of the band
+//   rate=N          N times as often, in a demo or on its own: #birds=low&rate=3, #rate=0.5
+//   max=N           allow N birds on screen at once instead of BIRD_MAX, no upper limit: #birds=demo&rate=10&max=12
+//   seed=N          replay a different deterministic sequence (default BIRD_SEED): #seed=42, #birds=demo&seed=7
+//   gliders=N       share of flocks that are gliders, 0 to 1 (default BIRD_GLIDERS): #gliders=.2; with #birds=demo it
+//                   replaces the alternating kinds: #birds=demo&gliders=.8
+// Editing the hash reloads the page so it takes effect.
+const birdOpts = new URLSearchParams(location.hash.slice(1));
+const birdDemo = birdOpts.get('birds')?.match(/^(demo|sparrow|glider|low)$/)?.[1];
+const birdRate = Math.max(.01, parseFloat(birdOpts.get('rate')) || 1);   // no upper limit (timers bottom out near 4 ms anyway)
+const birdCap = Math.max(1, Math.round(parseFloat(birdOpts.get('max')) || BIRD_MAX));   // no upper limit (experiments)
+const birdSeed = parseInt(birdOpts.get('seed'), 10);
+const birdGlidersOpt = parseFloat(birdOpts.get('gliders'));
+const BIRD_GLIDERS = .3;              // share of flocks that are gliders (#gliders=N overrides)
+const birdGliders = Number.isFinite(birdGlidersOpt) ? clamp(birdGlidersOpt, 0, 1) : BIRD_GLIDERS;
+const spawnRng = mulberry32(Number.isFinite(birdSeed) ? birdSeed : BIRD_SEED);
+const spawnRnd = (a, b) => a + spawnRng() * (b - a), spawnSeed = () => spawnRng() * 2 ** 32 >>> 0;
+addEventListener('hashchange', () => location.reload());
+// Spawning (and the wait before the first flock) starts once the splash is dismissed, not on load.
+function startBirds() {
+  if (birdDemo) {
+    let demoKind = 0;
+    const demo = () => {
+      const alt = demoKind++ % 2 ? 'glider' : 'sparrow';
+      const seed = spawnSeed();
+      const mixed = birdDemo === 'demo' || birdDemo === 'low';   // alternating kinds, or the #gliders= mix if given
+      if (!document.hidden) spawnBirds(0, mixed ? (Number.isFinite(birdGlidersOpt) ? undefined : alt) : birdDemo, birdDemo === 'low' ? [.6, 1] : null, seed);
+      setTimeout(demo, spawnRnd(3500, 6000) / birdRate);
+    };
+    setTimeout(demo, 800);
+  } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) scheduleBirds(spawnRnd(...BIRD_FIRST) / birdRate);
+}
+if (document.getElementById('splash')) addEventListener('splashdone', startBirds, { once: true });
+else startBirds();
+
+addEventListener('scroll', update, { passive: true });
+addEventListener('resize', layout);
+backdrop.addEventListener('load', layout);
+layout();
+
+// ---- Splash screen ------------------------------------------------------------------------------------
+// Always shown on load (its empty shell is the first thing in <body>, so it covers the first paint). Option A is
+// the default; #splash=b|c and #logo=… pick the other mockups, and either one shows the mockup picker. Sound is
+// held at zero behind it and fades up as it leaves.
+// Mockup notes: #splash=a|b|c shows one option over the app. The button stays grey until the building's images (and each
+// apartment's first clip frame) have loaded, so the blink happens behind the splash. Clicking it is the user
+// gesture the browser wants: the existing capture listeners (unlockAudio, the ambience wake) run first, so a
+// saved "sound on" plays straight away.
+(() => {
+  const hashOpts = new URLSearchParams(location.hash.slice(1));
+  const opt = hashOpts.get('splash');
+  const mockups = hashOpts.has('splash') || hashOpts.has('logo') || hashOpts.has('layout');
+  // Layout mockups for option A (#layout=0..3; 0 is the current one). See the .lay-* CSS.
+  const LAYOUTS = { 0: 'Before', 1: 'Grouped', 2: 'Lockup', 3: 'Caption' };
+  let layout = LAYOUTS[hashOpts.get('layout')] ? hashOpts.get('layout') : '1';   // 1 · Grouped is the chosen layout
+  ICONS['door-open'] = '<path d="M11 20H2" /><path d="M11 4.562v16.157a1 1 0 0 0 1.242.97L19 20V5.562a2 2 0 0 0-1.515-1.94l-4-1A2 2 0 0 0 11 4.561z" /><path d="M11 4H8a2 2 0 0 0-2 2v14" /><path d="M14 12h.01" /><path d="M22 20h-3" />';
+  const soundTag = () => soundOn
+    ? `<span class="sp-tag">${icon('volume-2')}Sound on</span>`
+    : `<span class="sp-tag">${icon('volume-x')}Sound off</span>`;
+  // Logo options (#logo=1..4).
+  const seg = (t, cls = '', extra = '', style = '') => `<span class="seg ${cls}" data-t="${t}" style="${style}"><span>${t}</span>${extra}</span>`;
+  // Scribble across EI, drawn twice: an ink edge, then the red marker on top.
+  const strikePath = 'M3 44 C 25 38, 50 36, 73 30 C 52 40, 27 47, 5 56 C 28 52, 52 47, 72 44';
+  const strike = `<svg class="mk strike" viewBox="0 0 76 90" preserveAspectRatio="none" aria-hidden="true">
+      <path class="edge" d="${strikePath}" stroke-width="14" /><path class="ink" d="${strikePath}" stroke-width="8" /></svg>`;
+  // A hand-lettered "AI": a slightly uneven A with a crossbar that overshoots, and an I with wobbly serifs.
+  const handPath = 'M7 64 C 12 46, 19 25, 29 5 C 35 24, 41 44, 49 62 M12 45 C 23 40, 36 38, 52 40 M72 7 C 71 25, 69 44, 66 63';
+  const hand = `<svg class="mk hand" viewBox="0 0 88 70" aria-hidden="true">
+      <path class="edge" d="${handPath}" stroke-width="15" /><path class="ink" d="${handPath}" stroke-width="8" /></svg>`;
+  const LOGOS = {
+    1: ['Big AI', () => seg('N') + seg('AI', 'big') + seg('GHBORS')],
+    2: ['Big red AI', () => seg('N') + seg('AI', 'big hot', '', '--rot: 6deg; --dy: -.05em') + seg('GHBORS')],
+    '2a': ['+6°', () => seg('N') + seg('AI', 'big hot gap-l', '', '--rot: 6deg; --dy: -.05em') + seg('GHBORS')],
+    '2b': ['−6°', () => seg('N') + seg('AI', 'big hot gap-l', '', '--rot: -6deg; --dy: -.05em') + seg('GHBORS')],
+    '2c': ['+12°, higher', () => seg('N') + seg('AI', 'big hot gap-l gap-r', '', '--rot: 12deg; --dy: -.12em') + seg('GHBORS')],
+    '2d': ['Straight', () => seg('N') + seg('AI', 'big hot gap-l', '', '--dy: -.03em') + seg('GHBORS')],
+    '2e': ['Split A/I', () => seg('N') + seg('A', 'big hot gap-l', '', '--rot: -7deg; --dy: -.02em') + seg('I', 'big hot gap-r', '', '--rot: 9deg; --dy: -.09em') + seg('GHBORS')],
+    3: ['Drawn edit', () => seg('N') + seg('EI', '', strike + hand) + seg('GHBORS')],
+    4: ['Lettered edit', () => seg('N') + seg('EI', '', strike + '<span class="hand-font" aria-hidden="true">AI</span>') + seg('GHBORS')],
+  };
+  const opts = new URLSearchParams(location.hash.slice(1));
+  let logo = LOGOS[opts.get('logo')] ? opts.get('logo') : '2a';
+  const title = () => `<div class="sp-title${logo >= 3 ? ' marked' : ''}" role="img" aria-label="nAIghbors">${LOGOS[logo][1]()}</div>`;
+  ICONS['heart'] = '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />';
+  const credit = `<p class="sp-credit">Made with <span class="mk-logo">${AGENT_LOGO.claude}</span> <span class="mk-logo">${AGENT_LOGO.kiro}</span> and <span class="heart" role="img" aria-label="love">${icon('heart')}</span> by Kris Schultz</p>`;
+  const btn = `<button class="sp-btn" disabled>${icon('door-open')}<span class="lbl">Loading…</span></button>`;
+  const VIEWS = {
+    a: () => `<div class="sp-stack">
+        <div class="sp-brand">${title()}<p class="sp-sub">Make your coding agents feel at home.</p></div>
+        <div class="sp-cta">${btn}${soundTag()}</div>
+      </div>`,
+    b: () => `<div class="sp-panel"><div class="sp-caption">Meanwhile, at nAIghbors…</div>
+        <div class="sp-stack">${title()}
+          <p class="sp-sub">The residents are settling in. Come on in and see who's working.</p>
+          ${btn}${soundTag()}
+        </div></div>`,
+    c: () => `<div class="sp-stack">${title()}
+        <button class="sp-burst" disabled><span class="lbl">Wait…</span></button>
+        ${soundTag()}
+      </div>`,
+  };
+  const READY_LABEL = { a: 'Step inside', b: 'Open the doors', c: 'Enter!' };
+  const SPLASH_OUT_MS = { a: 700, b: 600, c: 700 };   // each layout's exit transition (see the #splash.v-* CSS)
+
+  // Ready once every image on the page has loaded and each apartment's front clip has a frame (8 s cap).
+  const loaded = Promise.race([
+    Promise.all([
+      ...[...document.images].map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })),
+      ...[...document.querySelectorAll('#units video')].map(v => v.readyState >= 2 ? 0 : new Promise(r => { v.addEventListener('loadeddata', r, { once: true }); v.addEventListener('error', r, { once: true }); })),
+      document.fonts.ready,
+    ]),
+    new Promise(r => setTimeout(r, 8000)),
+  ]);
+
+  let el = document.getElementById('splash');   // the static shell; replaced by the full splash below
+  function show(v) {
+    el?.remove();
+    el = document.createElement('div');
+    el.id = 'splash'; el.className = `v-${v} lay-${layout}`;
+    el.innerHTML = VIEWS[v]() + credit;
+    document.body.appendChild(el);
+    const b = el.querySelector('button');
+    // A short minimum, so a cached load still shows the button arrive rather than flash past grey.
+    Promise.all([loaded, new Promise(r => setTimeout(r, 600))]).then(() => {
+      if (!el?.contains(b)) return;
+      b.disabled = false; b.querySelector('.lbl').textContent = READY_LABEL[v];
+      el.classList.add('ready'); b.focus({ preventScroll: true });
+    });
+    b.addEventListener('click', () => {
+      const s = el; s.classList.add('out');
+      setTimeout(() => s.remove(), 900);
+      fadeInSound(SPLASH_OUT_MS[v]);
+      dispatchEvent(new Event('splashdone'));
+    });
+    for (const p of pick.querySelectorAll('button[data-y]')) p.classList.toggle('on', p.dataset.y === layout);
+  }
+  const pick = document.createElement('div');
+  pick.id = 'spPick';
+  const view = VIEWS[opt] ? opt : 'a';
+  pick.innerHTML = Object.entries(LAYOUTS).map(([k, name]) => `<button data-y="${k}">${k} · ${name}</button>`).join('');
+  pick.addEventListener('click', e => {
+    const y = e.target.closest('button')?.dataset.y; if (!y) return;
+    layout = y; history.replaceState(null, '', `#splash=${view}&layout=${y}`); show(view);
+  });
+  if (mockups) document.body.appendChild(pick);
+  show(view);
+})();
+</script>
+</body>
+</html>

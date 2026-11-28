@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a warm lamp-lit loft in a cutaway diorama, no camera movement. The small white robot with glowing blue eyes and headphones begins seated at the desk in the typing pose established by <Picture 1>, hands on the keyboard. It stops typing, lifts its hands, and stands up from the green office chair. It walks left across the wooden floor and over the round striped rug to the large olive-green bean bag chair, turns around, and flops backwards into the bean bag, which squishes and sinks under its weight. It settles into a slumped, relaxed pose reclined in the bean bag, its head resting back, its arms loose at its sides, its legs stretched out in front, and its eyes closing into peaceful closed arcs. The robot arrives at this pose about halfway through the shot, then stays perfectly still and asleep for the rest of the shot, with only slow, gentle breathing. The warm lighting stays exactly the same throughout. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The keyboard clicks stop and the chair rolls back as the robot stands. Soft footsteps cross the floor, then the bean bag gives a soft whump and a rustle of beads as the robot flops into it, over quiet room tone.
+
+non_diegetic_music: N/A

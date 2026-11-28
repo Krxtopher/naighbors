@@ -1,0 +1,9 @@
+Starting image prompt for the loft apartment (apartment-assets/cozy-loft/keyframes/k_working)
+
+Model: GPT-Image-2.6 Flare (gpt-image-2.6-flare)
+Size: 1520x656
+Quality: xhigh
+Complexity: medium
+
+Prompt:
+Cozy 3D. A cross section of an apartment interior, single room. Straight camera framing. A home office in a unique decorating style. A small, cute robot is working at a computer, sitting in a chair with his feet on the floor. The apartment door is on the left wall.

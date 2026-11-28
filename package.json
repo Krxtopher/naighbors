@@ -1,0 +1,14 @@
+{
+  "name": "naighbors",
+  "private": true,
+  "description": "A miniature world your agents inhabit.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "simulate": "node simulate.js",
+    "simulate:once": "node simulate.js --once"
+  }
+}

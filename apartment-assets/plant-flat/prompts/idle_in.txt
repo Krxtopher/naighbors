@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy plant-filled apartment, no camera movement. The small white robot in the green leaf sweater begins in the seated typing pose established by <Picture 1>, hands on the keyboard. It stops typing, lifts its hands, and stands up from the green chair. It walks left across the green rug to the leafy plant in the white pot at the front left corner of the room, beside the woven basket. It lifts a small green metal watering can out of the woven basket, steps beside the pot, and raises the can with the spout level and pointing at the plant until it hangs just above the leaves. The can stays level the whole time: its spout never tips downward and no water leaves it. The robot arrives at this pose about halfway through the shot, then holds the level can perfectly steady above the plant for the rest of the shot, with no pouring and no tilting, while it breathes slowly, blinks once, and its head shifts slightly toward the plant. The lighting stays exactly the same throughout. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The keyboard clicks stop and the chair rolls back as the robot stands. Soft footsteps cross the rug, the woven basket creaks, and the watering can gives a soft metallic clink, over quiet room tone.
+
+non_diegetic_music: N/A

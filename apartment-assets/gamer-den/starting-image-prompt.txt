@@ -1,0 +1,9 @@
+Starting image prompt for the den apartment (apartment-assets/gamer-den/keyframes/k_working)
+
+Model: GPT-Image-2.6 Flare (gpt-image-2.6-flare)
+Size: 1520x656
+Quality: xhigh
+Complexity: medium
+
+Prompt:
+Cozy 3D. A cross section of an apartment interior, single room. Straight camera framing. A cozy, brightly lit gamer's den with posters of made-up games, a shelf of trophies and potted plants, lit by a floor lamp, a table lamp and the colourful glow of the TV; no lava lamps and no recognizable characters or brands. A giant curved TV stands at the front left of the room facing the sofa, with its back to the viewer, so only the back of the TV is visible and its colourful light falls on the robot's face and body. A small, cute, slightly pudgy robot wearing a gaming headset with a microphone is playing a video game, sitting on a sofa on the right side of the room facing the TV, with a game controller in his hands and his feet on the floor. An open bag of cheese puffs sits on the sofa next to him. The apartment door is on the back wall.

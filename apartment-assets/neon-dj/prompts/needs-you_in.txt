@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a dark neon DJ den in a cutaway diorama, no camera movement. The small white robot with glowing cyan eyes and big headphones begins behind the DJ desk in the pose established by <Picture 1>, hands on the turntables and mixer, grooving. A small puff of grey smoke suddenly rises from the mixer in the middle of the desk. The robot startles: its head jerks back, its hands lift off the decks and its cyan eyes widen in surprise. It turns its face toward the camera and holds this pose, both hands raised a little in front of its chest, looking straight at the camera in surprise, while a thin, lazy wisp of smoke keeps rising from the mixer. The robot arrives at this pose about halfway through the shot, then holds it steady for the rest of the shot, while it breathes slowly, blinks twice, and its head shifts very slightly. The purple and blue neon lighting stays exactly the same throughout. The robot's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The turntable crackle is interrupted by a soft pop and a short electrical fizz as the smoke puffs out, then a faint, steady sizzle under quiet room tone.
+
+non_diegetic_music: N/A

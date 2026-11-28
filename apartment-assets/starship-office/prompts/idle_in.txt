@@ -1,0 +1,7 @@
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy Star Trek home office in a cutaway diorama, no camera movement. The small robot with a receding silver hairline, silver headphone discs and a red and black Starfleet uniform begins seated at the desk in the typing pose established by <Picture 1>. He stops typing, lifts his hands, and stands up from the grey chair. He walks to the right across the wood floor to the food replicator alcove, and lifts the steaming floral-patterned teacup and saucer from its pad with both hands. He turns to face the camera and stands upright in front of the replicator, holding the saucer in his left hand at chest height and the teacup in his right hand just below his chin, poised and not yet drinking. The robot arrives at this pose about halfway through the shot, then holds it perfectly steady for the rest of the shot, while he breathes slowly, blinks once, and his head shifts very slightly. A thin curl of steam rises from the cup. The lighting stays exactly the same throughout. The character's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: The keyboard clicks stop and the chair rolls back as the robot stands. Soft footsteps cross the floor, then the gentle clink of china as the cup is lifted from its saucer, over a faint electronic hum and quiet room tone.
+
+non_diegetic_music: N/A

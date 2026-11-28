@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy Star Trek home office in a cutaway diorama, no camera movement. The small robot with a receding silver hairline, silver headphone discs and a red and black Starfleet uniform sits in the grey chair facing the camera, his right hand raised just in front of the gold comm badge on his chest, as established by Picture 1. He taps the badge with his fingertips three times at an even pace, once about every second, each tap a small quick movement of the hand toward the badge and back, while looking straight at the viewer and blinking once. After the third tap his hand lifts back to the poised position just in front of the badge, in the exact pose, head position and composition established by Picture 2. The character's movements are smooth and unhurried. Everything else in the room stays still.
+
+overall_soundscape: Three soft, even chirps of a comm badge, one about every second, over a faint electronic hum and quiet room tone.
+
+non_diegetic_music: N/A

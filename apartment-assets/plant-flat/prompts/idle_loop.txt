@@ -1,0 +1,7 @@
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 4.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] 3D CG, a locked front-on view of a cozy plant-filled apartment, no camera movement. The small white robot in the green leaf sweater begins standing at the front left corner beside the pot, in the pose established by Picture 1, holding the green watering can tilted over the leafy plant while a thin stream of water falls onto the leaves. It keeps watering at an even, unhurried pace: the can sways gently forward a little and back again, the stream never stops, and the robot's head nods slightly as it follows the water with its eyes. Its chest rises and falls with slow breaths. By the end of the shot the can, the stream, the robot's head and its stance are back in the exact pose and composition established by Picture 2. The amount of water in the pot does not change. The lighting stays exactly the same throughout. Everything else in the room stays still.
+
+overall_soundscape: A soft, steady trickle of water falling onto leaves, with quiet room tone.
+
+non_diegetic_music: N/A
