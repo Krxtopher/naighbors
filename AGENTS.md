@@ -47,7 +47,9 @@ does (`docs/apartments.md`).
 - `index.html`: the whole frontend. One file, no framework, no build.
 - `hook.js`: the relay agents run on every hook event. `setup.js` installs it.
 - `apartment-assets/<room>/`: each apartment's clips and `manifest.json`. `assets/`: art, sounds, fonts.
-- `tools/`, `docs/`: apartment-making helpers and notes. `.claude/`: guard hook, `build-apartment` and `add-media-provider` skills, `launch.json`.
+- `tools/`, `docs/`: apartment-making helpers and notes.
+- `skills/`: the `build-apartment` and `add-media-provider` Agent Skills. `.claude/skills` is a symlink to it so Claude Code finds them; edit them in `skills/`.
+- `.claude/`: guard hook registration (`settings.json`), `launch.json`.
 - `tools/providers/`: one adapter per paid generation service (fal, Image Studio); contract in its README.
 
 `package.json` only holds scripts (`npm start`, `npm run simulate`,

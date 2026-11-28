@@ -26,7 +26,7 @@ The apartments were tuned on two models. Look for them first, under the service'
    become 5 s); a 10 s minimum isn't.
 4. **About 0.5 MP output** (480p; the shipped clips are 1088x480). 720p/768p works but costs more.
 5. **Prompt rewriting can be turned off.** Prompts use a strict structure
-   (`.claude/skills/build-apartment/references/h3-prompts.md`); "prompt enhancement" breaks it.
+   (`skills/build-apartment/references/h3-prompts.md`); "prompt enhancement" breaks it.
    If it can't be turned off, say so as a risk.
 6. **Generated sound effects** (H3 does this by default). The prompts keep music out.
 7. **A seed**: nice to have. Without one, retries can't reproduce a result.

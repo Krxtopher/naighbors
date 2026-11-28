@@ -24,12 +24,13 @@ To watch an apartment's clips without running agents, open
 
 ## Making a new apartment
 
-The repo includes a Claude Code skill, `build-apartment`
-(`.claude/skills/build-apartment/`), that builds a complete apartment from a
+The repo includes an Agent Skill, `build-apartment`
+(`skills/build-apartment/`), that builds a complete apartment from a
 single starting image: it proposes a creative plan for your approval, then
 generates the keyframes, the clips and the manifest, and checks them in
 `/clip-preview`. Open Claude Code in the repo folder, give it an image (or an
-idea) and ask for a new apartment.
+idea) and ask for a new apartment. Claude Code finds the skill on its own;
+with another agent, point it at `skills/build-apartment/SKILL.md`.
 
 Clips and starting images come from paid generation services. The repo
 doesn't include a generator; it calls one through a small adapter per service

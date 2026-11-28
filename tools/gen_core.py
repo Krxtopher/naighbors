@@ -32,7 +32,7 @@ def load_provider(name, kind):
     name = name or os.environ.get("NAIGHBORS_PROVIDER") or DEFAULT_PROVIDER
     if name not in provider_names():
         sys.exit(f"Unknown provider '{name}'. Available: {', '.join(provider_names())}. "
-                 "To add one, use the add-media-provider skill (.claude/skills/add-media-provider/).")
+                 "To add one, use the add-media-provider skill (skills/add-media-provider/).")
     if TOOLS_DIR not in sys.path:
         sys.path.insert(0, TOOLS_DIR)
     mod = importlib.import_module(f"providers.{name}")

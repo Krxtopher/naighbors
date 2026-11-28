@@ -13,7 +13,7 @@ Pick one with `--provider <name>`, or set `NAIGHBORS_PROVIDER` in your shell. De
 | `imagestudio` | MiniMax H3 on Runpod, 2–15 s | none | none locally; `IMAGESTUDIO_KEY` from another computer | The original setup: an app the user starts. API in `docs/video-api-for-agents.md`. Set `IMAGESTUDIO_URL` to reach it on another computer (needs LAN access on the server). |
 | `openai` | none | GPT-Image-2.6 Flare, called directly, token-billed | `OPENAI_API_KEY` | Images only: pass `--provider openai` to `make_image.py`. No cancel or resume. |
 
-To add a service, use the `add-media-provider` skill (`.claude/skills/add-media-provider/SKILL.md`).
+To add a service, use the `add-media-provider` skill (`skills/add-media-provider/SKILL.md`).
 
 ## Adapter contract
 
