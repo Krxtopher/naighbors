@@ -41,6 +41,16 @@ informed at each step and stop if anything fails.
 Setup never needs API keys or paid services. Only building new apartments
 does (`docs/apartments.md`).
 
+## Skills
+
+Two Agent Skills live in `skills/`. If your agent doesn't load them on its
+own, read the `SKILL.md` and follow it when the request matches:
+
+| Skill | Use it when the user |
+|-------|----------------------|
+| `skills/build-apartment/SKILL.md` | Asks for a new apartment, floor or room, from an image or just an idea |
+| `skills/add-media-provider/SKILL.md` | Wants to generate images or clips with a service that has no adapter in `tools/providers/`, or to switch or compare providers |
+
 ## Layout
 
 - `server.js`: the whole backend (HTTP, per-session state machine, SSE). No dependencies.
@@ -48,7 +58,7 @@ does (`docs/apartments.md`).
 - `hook.js`: the relay agents run on every hook event. `setup.js` installs it.
 - `apartment-assets/<room>/`: each apartment's clips and `manifest.json`. `assets/`: art, sounds, fonts.
 - `tools/`, `docs/`: apartment-making helpers and notes.
-- `skills/`: the `build-apartment` and `add-media-provider` Agent Skills. `.claude/skills` is a symlink to it so Claude Code finds them; edit them in `skills/`.
+- `skills/`: the `build-apartment` and `add-media-provider` Agent Skills. `.claude/skills` and `.kiro/skills` are symlinks to it so Claude Code and Kiro find them; edit them in `skills/`.
 - `.claude/`: guard hook registration (`settings.json`), `launch.json`.
 - `tools/providers/`: one adapter per paid generation service (fal, Image Studio); contract in its README.
 
