@@ -14,6 +14,14 @@ runs, wave when it needs you, and wind down when it's done.
 
 You do this once per computer: get the code and connect your agents to it.
 
+NAIghbors finds out what your agents are doing through *hooks*. A hook is a
+small command that an agent runs at key moments, such as when a session
+starts, when you send a prompt, when it uses a tool and when it finishes.
+Connecting an agent means adding NAIghbors' hook to the agent's settings.
+From then on, each of those moments is passed along to the NAIghbors server
+on your computer, which moves that session's resident to match. Nothing is
+sent anywhere else.
+
 ### With your AI agent
 
 Copy this prompt into Claude Code, Kiro or any coding agent that can run
@@ -30,14 +38,16 @@ showing you what it will change) and starts the server for the first time.
 
 You need Git and Node 18 or later. There is nothing else to install.
 
-1. Clone the repo somewhere it can stay (your agents' hooks point at this copy):
+1. Clone the repo somewhere it can stay. Your agents' settings will point at
+   the hook in this folder, so moving or deleting it disconnects them.
 
    ```bash
    git clone https://github.com/Krxtopher/naighbors.git
    cd naighbors
    ```
 
-2. Connect your agents, from the repo folder:
+2. Connect your agents. `setup.js` adds the hook to each agent's settings for
+   you. From the repo folder, run the line for the agents you use:
 
    ```bash
    node setup.js --write          # Claude Code: adds hooks to ~/.claude/settings.json
@@ -83,11 +93,19 @@ breaks your sessions, even when the server isn't running.
 
 ## More
 
-- [How it works](docs/how-it-works.md): states, timings, debug pages and the
-  building art.
-- [Making apartments](docs/apartments.md): what's in an apartment and how to
-  build your own.
-- [Working on NAIghbors with a coding agent](AGENTS.md).
+**[Make your own apartments](docs/apartments.md).** Dream up a room (a
+greenhouse, a submarine, a wizard's study) and give your agents somewhere new
+to live. NAIghbors includes an Agent Skill that turns a single picture, or just
+an idea, into a finished apartment. It proposes a plan for your approval, then
+makes the clips one at a time and shows you each one. It works with fal.ai out
+of the box and can adapt itself to other image and video services.
+
+**[How it works](docs/how-it-works.md).** What makes a resident walk in, wave
+for you or head home, plus the settings you can change.
+
+**[Working on NAIghbors with a coding agent](AGENTS.md).** Want to change the
+app itself? Point your agent here first. It covers how the code is laid out,
+how to test a change and the project's ground rules.
 
 ## License
 
