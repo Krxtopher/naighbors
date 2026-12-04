@@ -101,7 +101,12 @@ const KIRO_EVENTS = {
 function asPermissionNotification(evt) {
   return { ...evt, hook_event_name: 'Notification', message: `Permission: ${describeTool(evt.tool_name, evt.tool_input || {})}` };
 }
+// A Claude Code mod (a plugin's hooks module) can call tools itself, outside any turn: a pane that lists
+// sessions, say. Those calls fire the same PreToolUse/PostToolUse hooks as the model's, with no Stop after
+// them, so they'd wake a finished session and leave it "thinking". Their tool_use_id gives them away.
+const isModToolCall = (evt) => typeof evt.tool_use_id === 'string' && evt.tool_use_id.startsWith('toolu_plugin_');
 function normalize(evt) {
+  if (evt && isModToolCall(evt)) return { ...evt, hook_event_name: null }; // not the agent working: nothing to show
   if (evt && evt.naighbors_source !== 'kiro' && evt.hook_event_name === 'PermissionRequest') return asPermissionNotification(evt);
   if (!evt || evt.naighbors_source !== 'kiro') return evt;
   const type = KIRO_EVENTS[String(evt.hook_event_name || '').toLowerCase()];
