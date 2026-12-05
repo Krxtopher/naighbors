@@ -101,7 +101,17 @@ const KIRO_EVENTS = {
 function asPermissionNotification(evt) {
   return { ...evt, hook_event_name: 'Notification', message: `Permission: ${describeTool(evt.tool_name, evt.tool_input || {})}` };
 }
+const LOCAL_AGENT_SOURCES = new Set(['codex', 'chatgpt', 'grok', 'agent']);
 function normalize(evt) {
+  if (LOCAL_AGENT_SOURCES.has(evt?.naighbors_source)) {
+    if (typeof evt.session_id !== 'string' || !evt.session_id.trim()) return null;
+    evt = { ...evt, session_id: `${evt.naighbors_source}:${evt.session_id}`, transcript_path: undefined };
+    if (evt.naighbors_source === 'grok' && evt.hook_event_name === 'Notification' &&
+        evt.notification_type && evt.notification_type !== 'permission_prompt') return null;
+    if (evt.naighbors_source === 'codex' && evt.hook_event_name === 'Interrupt') {
+      evt = { ...evt, hook_event_name: 'Stop', last_assistant_message: '' };
+    }
+  }
   if (evt && evt.naighbors_source !== 'kiro' && evt.hook_event_name === 'PermissionRequest') return asPermissionNotification(evt);
   if (!evt || evt.naighbors_source !== 'kiro') return evt;
   const type = KIRO_EVENTS[String(evt.hook_event_name || '').toLowerCase()];
@@ -121,6 +131,7 @@ function normalize(evt) {
 
 function getSession(evt, create = true) {
   const id = evt.session_id || 'unknown';
+  const label = LOCAL_AGENT_SOURCES.has(evt.naighbors_source) && typeof evt.name === 'string' ? trunc(evt.name, 60) : '';
   let s = sessions.get(id);
   if (!s && !create) return null;
   if (!s) {
@@ -140,7 +151,11 @@ function getSession(evt, create = true) {
     };
     sessions.set(id, s);
   }
-  if (evt.cwd) { s.cwd = evt.cwd; s.name = base(evt.cwd); }
+  if (evt.cwd) {
+    s.cwd = evt.cwd;
+    if (!s.label) s.name = base(evt.cwd);
+  }
+  if (label) s.name = s.label = label;
   // The macOS bundle id of the app the agent runs in (from hook.js), for /focus-app. Kept to bundle-id characters.
   if (typeof evt.naighbors_app === 'string' && /^[A-Za-z0-9.-]{1,200}$/.test(evt.naighbors_app)) s.app = evt.naighbors_app;
   refreshTitle(s, evt);
@@ -301,9 +316,28 @@ function endsWithQuestion(text) {
 function finish(s) { s.state = 'done'; s.doneAt = Date.now(); s.tool = null; }
 
 // The state machine: hook event -> character state.
+function applyBrowserActivity(evt) {
+  const details = { working: 'Generating a response', 'needs-you': 'Waiting for you', done: 'Your turn' };
+  if (!['chatgpt', 'grok'].includes(evt.naighbors_source) ||
+      typeof evt.state !== 'string' || !Object.hasOwn(details, evt.state)) return null;
+  const s = getSession({ ...evt, name: evt.naighbors_source === 'chatgpt' ? 'ChatGPT browser tab' : 'Grok browser tab' },
+    evt.state !== 'done');
+  if (!s) return null;
+  s.updatedAt = Date.now();
+  s.browserActivity = true;
+  if (s.state === evt.state) return null;
+  if (evt.state === 'done') finish(s);
+  else s.doneAt = null;
+  s.state = evt.state;
+  s.toolSince = null;
+  s.detail = details[evt.state];
+  return { type: 'BrowserActivity', session: s.name, sessionId: s.id, text: s.detail };
+}
+
 function apply(evt) {
-  const type = evt.hook_event_name;
+  const type = evt?.hook_event_name;
   if (!type) return null;
+  if (type === 'BrowserActivity') return applyBrowserActivity(evt);
 
   if (type === 'SessionEnd') {
     const s = sessions.get(evt.session_id);
@@ -462,6 +496,11 @@ function handleFocusApp(req, res) {
     let id;
     try { id = body ? JSON.parse(body).id : null; } catch {}
     const app = id != null && sessions.get(id)?.app;
+    if (typeof id === 'string' && LOCAL_AGENT_SOURCES.has(id.split(':')[0]) &&
+      (process.platform !== 'darwin' || !app)) {
+      res.writeHead(204).end();
+      return;
+    }
     const url = 'claude://code';
     const [cmd, args] = process.platform === 'darwin' ? ['open', app ? ['-b', app] : [url]]
       : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
@@ -492,6 +531,10 @@ function serveClip(req, res) {
 }
 
 const server = http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/health') {
+    res.writeHead(204, { 'x-naighbors': 'ready', 'cache-control': 'no-store' }).end();
+    return;
+  }
   if (req.method === 'POST' && req.url === '/hook') return handleHook(req, res);
   if (req.method === 'POST' && req.url === '/dismiss') return handleDismiss(req, res);
   if (req.method === 'POST' && req.url === '/focus-app') return handleFocusApp(req, res);
@@ -557,7 +600,9 @@ setInterval(() => {
   let changed = false;
   for (const [id, s] of sessions) {
     const quiet = (now - s.updatedAt) / 1000;
-    if (s.state === 'done' && now - s.doneAt >= IDLE_SECS * 1000 || quiet >= STALE_SECS) {
+    // Browser tabs send periodic activity updates. Give throttled background tabs time to recover.
+    const stale = s.browserActivity && s.state !== 'done' ? Math.min(STALE_SECS, 150) : STALE_SECS;
+    if (s.state === 'done' && now - s.doneAt >= IDLE_SECS * 1000 || quiet >= stale) {
       sessions.delete(id);
       log.push({ type: 'Reaper', session: s.name, sessionId: id, text: 'Went home', at: now });
       changed = true;

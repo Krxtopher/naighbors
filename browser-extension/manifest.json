@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "NAIghbors Browser Monitor",
+  "version": "0.1.0",
+  "description": "Show visible ChatGPT and Grok activity in your local NAIghbors building.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "settings.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*", "https://grok.com/*"],
+      "js": ["observe.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

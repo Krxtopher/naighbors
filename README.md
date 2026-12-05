@@ -2,7 +2,7 @@
 
 **Agent monitoring...with personality.**
 
-Every Claude Code or Kiro session you run comes to life as a character living its life in response to your agents' activity. NAIghbors tucks away neatly to stay out of your way, and provides a relaxing soundscape while you work. It also includes an Agent Skill that makes it easy to create your own apartments using your favourite image and video services.
+Every Claude Code, Kiro, or local Codex session you run comes to life as a character living its life in response to your agents' activity. NAIghbors tucks away neatly to stay out of your way, and provides a relaxing soundscape while you work. It also includes an Agent Skill that makes it easy to create your own apartments using your favourite image and video services.
 
 https://github.com/user-attachments/assets/0ec5c0dc-6fc4-40cb-8280-daf121e657d8
 
@@ -42,10 +42,11 @@ You need Git and Node 18 or later. There is nothing else to install.
    ```bash
    node setup.js --write          # Claude Code: adds hooks to ~/.claude/settings.json
    node setup.js kiro --write     # Kiro IDE and Kiro CLI: writes ~/.kiro/hooks/naighbors.json
-   node setup.js all --write      # both
+   node setup.js codex --write    # Codex: adds hooks to ~/.codex/hooks.json
+   node setup.js all --write      # Claude Code, Kiro, and Codex
    ```
 
-   Run `node setup.js` (or `node setup.js kiro`) without `--write` first to preview the change. Existing settings are backed up before anything is written, and your own hooks are left alone. Kiro only runs hooks in trusted workspaces. Agent sessions that were open before this need a restart to pick up the hooks.
+   Run `node setup.js` (or `node setup.js kiro`) without `--write` first to preview the change. Existing settings are backed up before anything is written, and your own hooks are left alone. Review and trust the new hooks in Codex before starting a fresh session. Kiro only runs hooks in trusted workspaces. Agent sessions that were open before this need a restart to pick up the hooks.
 
 ## Daily routine
 
@@ -65,12 +66,14 @@ No agents handy? `npm run simulate` runs a few fake sessions so you can watch th
 
 ### Options
 
-- **Port.** If 4747 is taken, set `NAIGHBORS_PORT` for both the server and your agent sessions (for example in your shell profile).
+- **Port.** If 4747 is taken, set `NAIGHBORS_PORT` for both the server and your agent sessions (for example in your shell profile). With no override, hooks use the regular server on 4747, or the preview on 4748 when the regular server is offline.
 - **Uninstall.** `node setup.js all --remove` takes the hooks back out. Then delete the folder.
 
 The server listens on `127.0.0.1` only, and the hook never slows down or breaks your sessions, even when the server isn't running.
 
 ## More
+
+**[Connect ChatGPT and Grok browser tabs](docs/how-it-works.md#chatgpt-and-grok-browser-monitoring).** Load the local Chrome/Chromium extension to see visible chat activity in the building.
 
 **[Make your own apartments](docs/apartments.md).** Dream up a room (a greenhouse, a submarine, a wizard's study) and give your agents somewhere new to live. NAIghbors includes an Agent Skill that turns a single picture, or just an idea, into a finished apartment. It proposes a plan for your approval, then makes the clips one at a time and shows you each one. It works with fal.ai out of the box and can adapt itself to other image and video services.
 

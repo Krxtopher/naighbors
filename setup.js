@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Wires NAIghbors' hook relay into Claude Code and/or Kiro.
+// Wires NAIghbors' hook relay into Claude Code, Kiro, and Codex.
 //
 //   node setup.js [target]            print the hooks config (changes nothing)
 //   node setup.js [target] --write    install the hooks (backs up first)
 //   node setup.js [target] --remove   take NAIghbors' hooks back out (backs up first)
 //
-// target is claude (the default), kiro, or all.
+// target is claude (the default), kiro, codex, or all.
 //
 // Claude Code: merges entries into ~/.claude/settings.json. Only entries whose command points at
 // this folder's hook.js are touched; any hooks you already have are left alone.
 // Kiro: writes its own file, ~/.kiro/hooks/naighbors.json, which both Kiro IDE and Kiro CLI (V3)
 // load for every workspace. No other Kiro file is touched.
+// Codex: merges into hooks.json in CODEX_HOME (defaults to ~/.codex).
 
 const fs = require('fs');
 const os = require('os');
@@ -26,25 +27,23 @@ const backup = (file) => {
   console.log(`Backed up ${file} to ${copy}`);
 };
 
-// ---- Claude Code ---------------------------------------------------------------------------------
+// ---- JSON hook settings --------------------------------------------------------------------------
 
-const claude = (() => {
-  const COMMAND = `node "${HOOK}"`;
-  const SETTINGS = path.join(os.homedir(), '.claude', 'settings.json');
+function jsonHooks(name, target, file, toolEvents, otherEvents) {
+  const COMMAND = `node "${HOOK}"${target === 'codex' ? ' --codex' : ''}`;
+  const SETTINGS = file;
   // Tool events take a matcher; lifecycle events don't.
-  const TOOL_EVENTS = ['PreToolUse', 'PostToolUse', 'PermissionRequest'];
-  const OTHER_EVENTS = ['SessionStart', 'SessionEnd', 'UserPromptSubmit', 'Notification', 'Stop', 'SubagentStop'];
-
-  const ours = (h) => typeof h?.command === 'string' && h.command.includes(HOOK) && !h.command.includes('--kiro');
+  const ours = (h) => h?.command === COMMAND || (target === 'claude' && typeof h?.command === 'string' &&
+    h.command.includes(HOOK) && !/--(?:kiro|codex|chatgpt|grok|agent)\b/.test(h.command));
   const entry = (withMatcher) => ({
-    ...(withMatcher ? { matcher: '*' } : {}),
+    ...(withMatcher ? { matcher: target === 'codex' ? '.*' : '*' } : {}),
     hooks: [{ type: 'command', command: COMMAND, timeout: 5 }],
   });
 
   function hooksBlock() {
     const hooks = {};
-    for (const e of TOOL_EVENTS) hooks[e] = [entry(true)];
-    for (const e of OTHER_EVENTS) hooks[e] = [entry(false)];
+    for (const e of toolEvents) hooks[e] = [entry(true)];
+    for (const e of otherEvents) hooks[e] = [entry(false)];
     return hooks;
   }
 
@@ -65,9 +64,9 @@ const claude = (() => {
   }
 
   return {
-    name: 'Claude Code',
+    name,
     preview() {
-      console.log(`Claude Code: add this under "hooks" in ${SETTINGS} (or run: node setup.js claude --write)\n`);
+      console.log(`${name}: add this under "hooks" in ${SETTINGS} (or run: node setup.js ${target} --write)\n`);
       console.log(JSON.stringify({ hooks: hooksBlock() }, null, 2));
     },
     apply(write) {
@@ -85,12 +84,18 @@ const claude = (() => {
       backup(SETTINGS);
       fs.writeFileSync(SETTINGS, JSON.stringify(settings, null, 2) + '\n');
       console.log(write
-        ? `NAIghbors hooks added to ${SETTINGS}. New Claude Code sessions will report in.`
+        ? `NAIghbors hooks added to ${SETTINGS}. New ${name} sessions will report in.`
         : `NAIghbors hooks removed from ${SETTINGS}.`);
       return true;
     },
   };
-})();
+}
+
+const toolEvents = ['PreToolUse', 'PostToolUse', 'PermissionRequest'];
+const claude = jsonHooks('Claude Code', 'claude', path.join(os.homedir(), '.claude', 'settings.json'),
+  toolEvents, ['SessionStart', 'SessionEnd', 'UserPromptSubmit', 'Notification', 'Stop', 'SubagentStop']);
+const codex = jsonHooks('Codex', 'codex', path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'hooks.json'),
+  toolEvents, ['SessionStart', 'SessionEnd', 'UserPromptSubmit', 'Stop', 'Interrupt', 'SubagentStop']);
 
 // ---- Kiro ----------------------------------------------------------------------------------------
 
@@ -139,10 +144,10 @@ const kiro = (() => {
 const args = process.argv.slice(2);
 const mode = args.find((a) => a.startsWith('--'));
 const target = args.find((a) => !a.startsWith('--')) || 'claude';
-const targets = { claude: [claude], kiro: [kiro], all: [claude, kiro] }[target];
+const targets = { claude: [claude], kiro: [kiro], codex: [codex], all: [claude, kiro, codex] }[target];
 
 if (!targets || (mode && mode !== '--write' && mode !== '--remove')) {
-  console.error('Usage: node setup.js [claude|kiro|all] [--write|--remove]');
+  console.error('Usage: node setup.js [claude|kiro|codex|all] [--write|--remove]');
   process.exit(1);
 }
 

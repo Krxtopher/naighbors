@@ -1051,12 +1051,23 @@ const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="cur
 const STATE_ICON = { idle: 'moon', done: 'circle-check', thinking: 'brain', working: 'keyboard', 'needs-you': 'bell-ring' };
 const STATE_LABEL = { idle: 'Idle', done: 'Done', thinking: 'Thinking', working: 'Working', 'needs-you': 'Needs you' };
 // Agent logos, shown left of the state word. Kiro's ghost is from Kiro.app's own icon (ink outline added); Clawd is redrawn on
-// his 12x8 pixel grid. The server prefixes Kiro session ids with "kiro:"; everything else is Claude Code.
+// his 12x8 pixel grid. Other integrations use a labeled icon.
 const AGENT_LOGO = {
   kiro: `<svg class="kiro" viewBox="255 206 513 611" aria-label="Kiro"><path d="M372.822 663.777c-57.019 126.269 64.427 157.966 154.004 84.065 26.356 82.859 125.063 21.016 160.55-43.238 78.035-141.601 46.511-285.958 38.414-315.759-55.468-203.099-332.813-203.444-380.53 1.033-11.197 35.831-11.369 76.485-17.571 118.69-3.1 21.36-5.512 34.969-13.609 57.364-4.823 12.919-11.197 24.289-21.532 43.582-15.849 29.974-9.13 87.682 72.867 57.709l7.752-3.446h-.345Z" fill="#fff" stroke="#1a0f1f" stroke-width="44" stroke-linejoin="round" paint-order="stroke"/><path d="M537.506 476.873c-22.738 0-26.184-27.218-26.184-43.411 0-14.642 2.584-26.184 7.58-33.591 4.306-6.546 10.68-9.819 18.604-9.819 7.924 0 14.815 3.273 19.638 9.991 5.513 7.58 8.441 19.122 8.441 33.419 0 27.218-10.508 43.411-27.906 43.411h-.173ZM631.045 476.873c-22.738 0-26.184-27.218-26.184-43.411 0-14.642 2.584-26.184 7.58-33.591 4.307-6.546 10.68-9.819 18.604-9.819 7.925 0 14.815 3.273 19.638 9.991 5.513 7.58 8.441 19.122 8.441 33.419 0 27.218-10.508 43.411-27.906 43.411h-.173Z" fill="#1a0f1f"/></svg>`,
   claude: '<svg class="claude" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-label="Claude Code"><path fill="#d97757" d="M2 0h8v2h2v2h-2v2H2V4H0V2h2zM2 6h1v2H2zM4 6h1v2H4zM7 6h1v2H7zM9 6h1v2H9z"/><path fill="#1a0f1f" d="M3 1h1v1H3zM8 1h1v1H8z"/></svg>',
 };
-const agentOf = (s) => String(s.id).startsWith('kiro:') ? 'kiro' : 'claude';
+for (const [source, label, glyph] of [
+  ['codex', 'Codex', 'terminal'],
+  ['chatgpt', 'ChatGPT', 'monitor'],
+  ['grok', 'Grok', 'bot'],
+  ['agent', 'Agent', 'plug'],
+]) {
+  AGENT_LOGO[source] = `<span title="${label}" role="img" aria-label="${label}">${icon(glyph)}</span>`;
+}
+const agentOf = (s) => {
+  const [source] = String(s.id).split(':');
+  return Object.hasOwn(AGENT_LOGO, source) ? source : 'claude';
+};
 const TOOL_ICON = {
   Read: 'file-text', Write: 'file-pen', Edit: 'pencil', MultiEdit: 'pencil', NotebookEdit: 'pencil',
   Bash: 'terminal', Grep: 'search', Glob: 'folder-search', WebFetch: 'globe', WebSearch: 'globe',
@@ -1346,6 +1357,7 @@ const ONBOARD_APPS = [
   ['claude', 'Claude Code', 'terminal', 'CLI'],
   ['kiro', 'Kiro', 'code', 'IDE'],
   ['kiro', 'Kiro', 'terminal', 'CLI'],
+  ['codex', 'Codex', 'terminal', 'Desktop app / CLI'],
 ];
 document.getElementById('obApps').innerHTML = ONBOARD_APPS.map(([logo, name, ic, kind]) =>
   `<li><span class="logo">${AGENT_LOGO[logo]}</span><span><b>${name}</b><small>${icon(ic)}${kind}</small></span></li>`).join('');

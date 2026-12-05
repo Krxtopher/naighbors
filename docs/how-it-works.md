@@ -1,6 +1,6 @@
 # How NAIghbors works
 
-    Claude Code / Kiro ──hook event (JSON on stdin)──▶ hook.js ──POST /hook──▶ server.js ──SSE /events──▶ browser
+    Claude Code / Kiro / Codex ──hook event (JSON on stdin)──▶ hook.js ──POST /hook──▶ server.js ──SSE /events──▶ browser
 
 - `hook.js` is the relay the agent runs on each hook event. It forwards the payload to the local server and always exits 0 with no output, so it can't slow down or break your sessions, even when the server isn't running. (This matters more in Kiro, which adds a hook's output to the agent's context and treats some failures as a block.) Kiro runs it as `hook.js --kiro`.
 - `server.js` translates Kiro's events into Claude Code's shape before its state machine sees them. The payloads are nearly the same; the differences: Kiro's `PermissionRequest` counts as a `Notification`, `get_user_input` counts as a question like `AskUserQuestion`, and Kiro's own session log stands in for the transcript (see "Details and limits").
@@ -20,7 +20,7 @@ Each session's apartment is in one of four states, or closed when there is no se
 
 **Closed** (no session): the window is a blank wall and the pipes above it are covered. The floor stays, walled over, until the next session reuses it; closed floors at the bottom are trimmed, with one always shown. The same closed floors repeat below the last apartment to extend the building to the bottom of the window. `SessionEnd` closes an apartment at once.
 
-Clicking an apartment's banner brings the app that session runs in to the front (macOS), or opens the Claude desktop app.
+On macOS, clicking an apartment’s banner can bring the host app forward when the relay knows its bundle ID. The Claude desktop fallback applies to Claude Code and Kiro banners.
 
 ## Settings
 
@@ -64,3 +64,27 @@ The building is modular, in `assets/`:
 - `cap_N.png` (1311x121) is a solid version of the pipe band at the bottom of a floor. It is laid over the pipes above a closed apartment, and for floors below the last apartment it is also used as the floor's own band. The pipes stay above an occupied apartment, where its info callout sits.
 - `rooftop_closed.png` is the rooftop with a solid band, shown while the first apartment is closed.
 - `city-backdrop-1b.png` is the city skyline, fixed to the window width and scrolled slower than the building for a parallax effect.
+
+
+## Local agent integrations
+
+Codex desktop sessions running locally and Codex CLI can report through the hooks installed by `node setup.js codex`. The hook file lives under `CODEX_HOME` when set. Review the hooks in Codex before using them.
+
+Grok Build can reuse the Claude Code hooks. In a trusted Grok Build workspace with Claude hook compatibility enabled, Grok sets its own hook environment variables and NAIghbors uses them to give the session a Grok apartment. The Grok Bot desktop app is a separate product with cloud-hosted tasks.
+
+A local runner for ChatGPT, Grok, or another agent can send events through `node hook.js --chatgpt`, `node hook.js --grok`, or `node hook.js --agent`. Pass a JSON object on stdin for each event. Use one stable `session_id` per conversation and an optional `name` for the banner. For example:
+
+```sh
+printf '%s\n' '{"session_id":"my-bot-run","name":"My Grok bot","hook_event_name":"UserPromptSubmit"}' | node hook.js --grok
+```
+
+Send `PreToolUse` and `PostToolUse` with a `tool_name` for tool activity, `Notification` with a `message` for requests for attention, `Stop` when a turn ends, and `SessionEnd` to close the apartment. Session IDs are namespaced by source. The server listens exclusively on loopback.
+
+
+## ChatGPT and Grok browser monitoring
+
+1. Start NAIghbors. In Chrome or Chromium, open the browser’s Extensions page, turn on Developer mode, choose **Load unpacked**, and select the repository’s `browser-extension` folder.
+2. The extension finds the regular server on port `4747` or the preview on `4748`. If you use a custom port, set it in **NAIghbors Browser Monitor** from the Extensions menu.
+3. Reload open `chatgpt.com` and `grok.com` tabs, then start a response. A tab gets one apartment while observable activity is in progress. Once a response finishes, the resident goes through the regular finished countdown.
+
+The extension reports changes to visible generation and takeover controls. Custom GPTs that use the same controls can report through their ChatGPT tabs. The Grok Bot desktop app has no integration in this extension. It sends the service, a browser-generated session identifier, and the activity state to loopback. It does not send prompts, responses, URLs, or credentials. UI changes, localized controls without stable selectors, and agents running outside open supported tabs can make activity invisible to the extension. Uninstall the extension or disable site access to disconnect it.
